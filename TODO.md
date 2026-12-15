@@ -3,12 +3,18 @@
 Every item references the `PROJECT_SPEC.md` section it comes from.
 
 ## Now
-- [ ] Owner reviews and merges the Phase 1 pull request
 - [ ] Owner creates the Supabase projects and Vercel deployment (docs/SETUP.md)
-- [ ] Plan Phase 2 (dashboard, goals, BMR/TDEE, nutrition, food database, barcode scanning) and get approval
+- [x] BMR/TDEE calculator with overridable, dated calorie and macro targets and safety warnings (§8)
+- [ ] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
+- [ ] Food database search (Open Food Facts + USDA), custom foods and label entry (§7)
+- [ ] Food diary (§7)
+- [ ] Barcode scanning (§7)
+- [ ] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6)
+- [ ] Nutrition history (§7)
 
 ## Questions for later phases
-- [ ] Contact email to put in the Open Food Facts User-Agent, which their API requires (§7, Phase 2)
+- [ ] Contact email to put in the Open Food Facts User-Agent, which their API requires (§7, Phase 2 step 3)
+- [ ] USDA FoodData Central API key, free from api.data.gov (§7, Phase 2 step 3)
 - [ ] Optional extra PIN/biometric lock on the medication diary? (§21, Phase 6)
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
