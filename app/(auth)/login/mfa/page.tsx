@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/auth/form-skeleton";
 import { MfaForm } from "@/components/auth/mfa-form";
 
 export const metadata: Metadata = { title: "Two-factor sign-in" };
@@ -11,7 +12,7 @@ async function Mfa({ searchParams }: PageProps<"/login/mfa">) {
 
 export default function MfaPage(props: PageProps<"/login/mfa">) {
   return (
-    <Suspense fallback={<MfaForm />}>
+    <Suspense fallback={<FormSkeleton fields={1} />}>
       <Mfa {...props} />
     </Suspense>
   );

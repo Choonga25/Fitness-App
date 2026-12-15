@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/auth/form-skeleton";
 import { SignInForm } from "@/components/auth/sign-in-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -20,7 +21,7 @@ async function SignIn({ searchParams }: PageProps<"/login">) {
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <Suspense fallback={<SignInForm />}>
+    <Suspense fallback={<FormSkeleton fields={2} />}>
       <SignIn {...props} />
     </Suspense>
   );
