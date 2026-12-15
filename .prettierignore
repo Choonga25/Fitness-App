@@ -1,0 +1,6 @@
+# The master specification is never reformatted (CLAUDE.md).
+PROJECT_SPEC.md
+pnpm-lock.yaml
+.next
+supabase/.temp
+components/ui

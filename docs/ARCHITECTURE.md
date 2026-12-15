@@ -1,6 +1,6 @@
 # Proposed architecture
 
-Status: **proposal, awaiting owner approval** (15/12/2026). Every choice here traces to `PROJECT_SPEC.md`; section numbers are given as §n.
+Status: **approved and in use** (Phase 1 built 15/12/2026). Every choice here traces to `PROJECT_SPEC.md`; section numbers are given as §n.
 
 ## 1. Summary
 
@@ -35,7 +35,7 @@ Browser / installed PWA (iPhone, Android, desktop)
 | Database / auth / storage | Supabase (Postgres) via `@supabase/ssr` | §2, §26, §27 |
 | Validation | Zod 4 shared by forms, API handlers and import parsers | §27 input validation |
 | Offline store | Dexie 4 over IndexedDB | §28 |
-| PWA | Serwist 9 (`@serwist/next`) | §3, §28 |
+| PWA | Web app manifest now; service worker (Serwist 9) in Phase 8 with offline sync | §3, §28 |
 | Dates / DST | date-fns 4 + `@date-fns/tz`, all logic in Australia/Sydney | §4 |
 | Barcode | `barcode-detector` polyfill (zxing-wasm); uses native BarcodeDetector where it exists (Android Chrome), WASM fallback on iPhone Safari | §7 |
 | Meal-plan optimiser | HiGHS (`highs`, MIT, WASM) mixed-integer linear programming, run in a Web Worker | §9 |
@@ -132,7 +132,7 @@ Conventions: every table has `id uuid primary key` (client-generated, so offline
 - **Food search (§7, §30).** Searches run through our server route, which caches results in Postgres. Open Food Facts allows only 10 searches and 15 product reads per minute per IP and forbids search-as-you-type, so search runs on submit, local foods are searched first, and barcode lookups are cached permanently. Australian products are prioritised with the `countries_tags=en:australia` filter. USDA FoodData Central is used for generic whole foods (free API key).
 - **Prices (§11).** No Coles, Woolworths or Aldi offers a free public price API, and scraping is excluded by the spec. Prices are a seeded, clearly labelled estimate table you can edit, each with source and date. "Open in supermarket" links go to their public search pages.
 - **Apple Health (§18).** The export ZIP is parsed entirely in the browser in a Web Worker; only the selected record types (steps, workouts, weight, cardio) are sent to the server after a preview. Each record gets a hash of type + start + end + source to prevent re-import. iPhone and Watch overlap is resolved by preferring one source per time window rather than summing.
-- **Privacy (§27).** Single user, public sign-up disabled. RLS on every table with automated tests. Photos in a private bucket served by short-lived signed URLs. Medication data hidden from dashboard and excluded from reports unless explicitly chosen. No analytics, no third-party trackers, no health data in logs. Security headers (CSP, HSTS) set in Next.js config.
+- **Privacy (§27).** Single user, public sign-up disabled. RLS on every table with automated tests. Once two-factor sign-in is on, a restrictive policy on every table and on storage refuses sessions that haven't passed it. A trigger stops rows linking to another account's rows. Photos in a private bucket served by short-lived signed URLs. Medication data hidden from dashboard and excluded from reports unless explicitly chosen. No analytics, no third-party trackers, no health data in logs. Security headers (CSP, HSTS) set in Next.js config.
 
 ## 6. Hosting and free-tier limits (checked 15/12/2026)
 
