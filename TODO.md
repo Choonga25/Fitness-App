@@ -5,7 +5,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 ## Now
 - [ ] Owner creates the Supabase projects and Vercel deployment (docs/SETUP.md)
 - [x] BMR/TDEE calculator with overridable, dated calorie and macro targets and safety warnings (§8)
-- [ ] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
+- [x] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
 - [ ] Food database search (Open Food Facts + USDA), custom foods and label entry (§7)
 - [ ] Food diary (§7)
 - [ ] Barcode scanning (§7)
