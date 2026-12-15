@@ -56,3 +56,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Database: 8 migrations covering every §26 table with constraints, indexes, owner-only RLS, cross-account link checks, private storage buckets, new-user defaults and database-level 2FA.
 - Tests: 42 unit tests, 16 database security tests (RLS on every table, isolation between two users, storage privacy, 2FA enforcement, account deletion cascade), 24 Playwright tests across iPhone and desktop layouts. All pass locally. CI workflow runs them on every pull request.
 - Wrote docs/SETUP.md for the owner's Supabase and Vercel setup on Windows without Docker.
+- CI found two sign-in timing bugs on slower machines (see TODO.md Bugs); both fixed and CI is green on PR #1.

@@ -44,7 +44,8 @@ _Ambiguities or conflicts in the spec that need the owner's answer. Never resolv
 - None found so far.
 
 ## Bugs
-_None yet._
+- [x] Sign-in page's loading placeholder was a second copy of the form, so typing before the page finished streaming was lost (found by CI E2E, fixed 15/12/2026 in PR #1)
+- [x] Sign-in buttons could submit before the page loaded its scripts, losing the error message on slow connections (fixed 15/12/2026 in PR #1)
 
 ## Done
 - [x] Phase 1 foundation built and tested (15/12/2026)
