@@ -3,7 +3,7 @@
 Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The full proposal is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Current status
-- Phase: 0, planning. Architecture and roadmap proposed, waiting for the owner's answers and approval before Phase 1.
+- Phase: 1, foundation. Built and tested on branch `phase-1-foundation`, in review.
 - Last updated: 15/12/2026
 
 ## Roadmap
@@ -11,8 +11,8 @@ Phases follow spec §32. Each phase ends with its tests passing (§31) and a dem
 
 | Phase | Scope (spec §32) | Main spec sections | Status |
 | --- | --- | --- | --- |
-| 0 | Spec review, architecture, schema, roadmap, questions | §1 | In progress |
-| 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | Not started |
+| 0 | Spec review, architecture, schema, roadmap, questions | §1 | Done |
+| 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | In review |
 | 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | Not started |
 | 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | Not started |
 | 4 | Cardio, steps, body measurements, weight history, private progress photos | §16, §17, §19, §20 | Not started |
@@ -35,10 +35,25 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 15/12/2026 | Proposed: food search on submit with server cache, not search-as-you-type | Open Food Facts limits search to 10/min and forbids search-as-you-type | Bulk-importing OFF data | §7, §30 |
 | 15/12/2026 | Proposed: grocery prices are a seeded, editable, labelled estimate table | No free authorised live price source for Coles, Woolworths or Aldi; scraping excluded | Scraping (rejected by spec) | §11 |
 | 15/12/2026 | Proposed: Apple Health export parsed in the browser, only selected records uploaded | Exports are large; avoids storing unrelated health data | Server-side parsing | §18, §27 |
+| 15/12/2026 | Owner approved the stack and free hosting (Supabase Free + Vercel Hobby). App name "GetJacked" in `config/app.config.ts`. | Owner's answers | n/a | §2, intro |
+| 15/12/2026 | Sign-in is email + password with optional authenticator-app (TOTP) 2FA. Public sign-up disabled; the owner's user is created in the Supabase dashboard. | Owner's answer; §27 invite-only | Magic links | §27 |
+| 15/12/2026 | No Docker on the owner's PC: local development uses a second free Supabase project; DB and E2E tests run in GitHub Actions with a local Supabase stack | Owner's answer | Supabase CLI local stack (needs Docker) | §2 |
+| 15/12/2026 | Two-factor is enforced in Postgres: a restrictive RLS policy on every table and on storage requires an aal2 session once a verified factor exists | UI-only checks can be bypassed by calling the API directly | Proxy-only check | §27 |
+| 15/12/2026 | A trigger checks that foreign keys point at rows owned by the same user (or built-in reference rows) | Foreign keys bypass RLS, so ids from another account could otherwise be linked | Composite foreign keys | §26, §27 |
+| 15/12/2026 | Built-in reference data (exercises, recipes, supermarkets, cached foods) lives in the same tables with `user_id` null; users' custom rows have their `user_id` | One query shape for built-in and custom items | Separate tables | §10, §13, §26 |
+| 15/12/2026 | Next.js 16 Cache Components and Partial Prefetching left on (framework default); signed-in pages are static shells with client data loading | Fast loads and works well with the offline-first plan | Fully dynamic server rendering | §30 |
+| 15/12/2026 | Service worker deferred to Phase 8; Phase 1 ships the manifest and icons so the app can already be added to the iPhone home screen | A caching service worker before offline sync risks serving stale private data | Adding Serwist now | §3, §28 |
+| 15/12/2026 | shadcn/ui components copied from the shadcn GitHub repository (`components/ui`) | The shadcn registry host isn't reachable from the build environment; the source is identical | shadcn CLI | §2 |
 
 ## Progress notes
 ### 15/12/2026
 - Created the repository and the tracking files (CLAUDE.md, DEVELOPMENT.md, TODO.md, README.md).
 - Saved the owner's master specification verbatim as PROJECT_SPEC.md (SHA-256 8691f616…3383a9c).
 - Reviewed the whole spec (§1–33). Checked current package versions and the Supabase, Vercel and Open Food Facts free-tier limits.
-- Wrote docs/ARCHITECTURE.md with the proposed architecture, database structure and limitations. Waiting for the owner's answers before Phase 1.
+- Wrote docs/ARCHITECTURE.md with the proposed architecture, database structure and limitations.
+- Owner answered the Phase 1 questions (free accounts OK, no Docker, email + password sign-in, name GetJacked).
+- Phase 1 built: Next.js 16.5 app, design tokens and light/dark themes, 17 pages in 6 navigation groups (bottom bar + More sheet on phones, collapsible sidebar on desktop), settings (appearance, regional, privacy, two-factor, password, sign out, account deletion), password reset, web app manifest and icons, security headers.
+- Database: 8 migrations covering every §26 table with constraints, indexes, owner-only RLS, cross-account link checks, private storage buckets, new-user defaults and database-level 2FA.
+- Tests: 42 unit tests, 16 database security tests (RLS on every table, isolation between two users, storage privacy, 2FA enforcement, account deletion cascade), 24 Playwright tests across iPhone and desktop layouts. All pass locally. CI workflow runs them on every pull request.
+- Wrote docs/SETUP.md for the owner's Supabase and Vercel setup on Windows without Docker.
+- CI found two sign-in timing bugs on slower machines (see TODO.md Bugs); both fixed and CI is green on PR #1.

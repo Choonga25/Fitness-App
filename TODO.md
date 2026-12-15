@@ -3,14 +3,9 @@
 Every item references the `PROJECT_SPEC.md` section it comes from.
 
 ## Now
-- [ ] Owner answers the Phase 1 questions below
-- [ ] Owner approves the architecture (docs/ARCHITECTURE.md) and roadmap (DEVELOPMENT.md)
-
-## Questions for the owner (before Phase 1)
-- [ ] Free Supabase + Vercel Hobby accounts OK, created under the owner's own login? (§2)
-- [ ] Is Docker Desktop installed on the Windows PC for local Supabase? If not, use a second free Supabase project for development. (§2 local development)
-- [ ] Sign-in method: email + password with optional authenticator-app 2FA, or email magic link? (§27)
-- [ ] Working app name for the config file until a real name is chosen (§intro)
+- [ ] Owner reviews and merges the Phase 1 pull request
+- [ ] Owner creates the Supabase projects and Vercel deployment (docs/SETUP.md)
+- [ ] Plan Phase 2 (dashboard, goals, BMR/TDEE, nutrition, food database, barcode scanning) and get approval
 
 ## Questions for later phases
 - [ ] Contact email to put in the Open Food Facts User-Agent, which their API requires (§7, Phase 2)
@@ -18,27 +13,42 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
 ## Outstanding requirements
-Tracked per phase in DEVELOPMENT.md. Phase 1 (§32):
-- [ ] Next.js + TypeScript + Tailwind + shadcn/ui project setup, pnpm, lint, format
-- [ ] `config/app.config.ts` for name, logo, branding (§intro)
-- [ ] Supabase migrations for the §26 tables, constraints, indexes, RLS on every user table
-- [ ] RLS and storage permission tests (§27, §31)
-- [ ] Single-user auth with public sign-up disabled, secure sessions, account deletion (§27)
-- [ ] Design system: colour tokens per category, light/dark/auto, skeletons, toasts, empty states (§3)
-- [ ] Navigation for all 17 pages grouped into categories; bottom bar on mobile, collapsible sidebar on desktop (§3, §5)
-- [ ] Australian regional defaults and settings page skeleton (§4)
-- [ ] PWA manifest and service worker shell (§3)
-- [ ] Vitest and Playwright set up with mobile + desktop projects, CI on GitHub Actions (§31)
-- [ ] `.env.example`, README setup instructions (§33)
+Tracked per phase in DEVELOPMENT.md.
+
+Carried into later phases from Phase 1:
+- [ ] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
+- [ ] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 2/4)
+- [ ] Show values in the owner's chosen units everywhere (lb, in, mi, kJ) as features add numbers (§4)
+- [ ] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
+- [ ] Service worker, offline cache and clearing local data on logout (§28, Phase 8). Sign-out already sends Clear-Site-Data.
+- [ ] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
+- [ ] Rate limiting for our own API routes once they exist (food search proxy, exports) (§27, Phase 2). Sign-in relies on Supabase Auth's built-in rate limits.
+- [ ] Free-tier usage warnings (§29, Phase 8)
+- [ ] Accessibility audit with automated axe checks (§31, Phase 9)
+
+Phase 1 (§32), done on `phase-1-foundation`:
+- [x] Next.js + TypeScript + Tailwind + shadcn/ui project setup, pnpm, lint, format
+- [x] `config/app.config.ts` for name, logo, branding (§intro)
+- [x] Supabase migrations for the §26 tables, constraints, indexes, RLS on every user table
+- [x] RLS and storage permission tests (§27, §31)
+- [x] Single-user auth with public sign-up disabled, optional 2FA, password reset, account deletion (§27)
+- [x] Design system: colour tokens per category, light/dark/auto, skeletons, toasts, empty states (§3)
+- [x] Navigation for all 17 pages grouped into categories; bottom bar on mobile, collapsible sidebar on desktop (§3, §5)
+- [x] Australian regional defaults and editable regional settings (§4)
+- [x] Web app manifest and icons for home-screen install (§3)
+- [x] Vitest and Playwright with mobile + desktop projects, CI on GitHub Actions (§31)
+- [x] `.env.example`, README and setup instructions (§33)
 
 ## Spec questions
 _Ambiguities or conflicts in the spec that need the owner's answer. Never resolve these by editing the spec._
 - None found so far.
 
 ## Bugs
-_None yet._
+- [x] Sign-in page's loading placeholder was a second copy of the form, so typing before the page finished streaming was lost (found by CI E2E, fixed 15/12/2026 in PR #1)
+- [x] Sign-in buttons could submit before the page loaded its scripts, losing the error message on slow connections (fixed 15/12/2026 in PR #1)
 
 ## Done
+- [x] Phase 1 foundation built and tested (15/12/2026)
 - [x] Create CLAUDE.md, DEVELOPMENT.md, TODO.md and README.md (15/12/2026)
 - [x] Save PROJECT_SPEC.md verbatim (15/12/2026)
 - [x] Review the full specification and propose architecture, schema and roadmap (15/12/2026)
