@@ -4,7 +4,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is on branch `phase-2-barcode`.
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is PR #7. Step 6 (dashboard) is on branch `phase-2-dashboard`.
 - Last updated: 19/12/2026
 
 ## Roadmap
@@ -75,6 +75,11 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Barcodes are checked (length and check digit) before any lookup, and UPC-A and EAN-13 forms of the same code match each other | Catches typos and mis-scans; the same product is printed both ways | Trusting the scan | §7 |
 | 19/12/2026 | Lookup order: your foods, foods already saved from Open Food Facts, then a live Open Food Facts product lookup (12 a minute). "Not found" is cached for 7 days. An unknown product can be entered from its label with the barcode filled in, so the next scan finds it | Fewer API calls and works offline for foods you've had before; nothing is invented when a product is missing | USDA branded foods (US products) | §7 |
 | 19/12/2026 | A typed barcode box sits under the camera view | Works when the camera is refused or the barcode is damaged, and lets tests run without a camera | Camera only | §7, §24 |
+| 19/12/2026 | Dashboard layout is saved in `user_preferences.dashboard_layout` as an ordered list of card ids with a hidden flag. Unknown cards are dropped and new cards are added at the end, shown | Survives adding cards in later phases without a migration | A separate table | §6 |
+| 19/12/2026 | Cards move with Move up and Move down buttons, not drag and drop. Moving skips hidden cards so each press visibly moves the card | Works on phones, with keyboards and screen readers | Drag and drop | §6, §24 |
+| 19/12/2026 | Privacy mode replaces body weight, weight and body fat targets and medication details with a placeholder (not just a blur of the real value) until tapped. It can be turned on from the dashboard or Settings | A blurred number can still be read; the real value isn't put on screen | CSS blur only | §6, §22 |
+| 19/12/2026 | Cards for later phases (workout, planned meals, medication) say which phase brings them. Steps, cardio, weekly training and body weight already read their tables, so they fill in as those phases add logging. Quick actions for later phases link to those pages and say which phase | Honest about what works; no rework later | Hiding them until built | §1, §6 |
+| 19/12/2026 | Body weight card: latest reading, average of readings in the last 7 days, and change from the average of the 7 days before. Each shows "not enough readings" rather than a guess | Matches the spec's seven-day average without inventing values | Moving average across gaps | §6, §19 |
 
 ## Progress notes
 ### 15/12/2026
@@ -97,3 +102,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Phase 2 step 3: food search (Open Food Facts and USDA, Australian products first, cached, rate limited), food details with sources and "Not listed" for missing values, custom foods, nutrition label entry, editing, removing and favourites. 18 new unit tests and 2 Playwright tests (run on iPhone and desktop).
 - Phase 2 step 4: food diary with date navigation, meals (Breakfast, Lunch, Dinner, Snacks and custom), adding from search, recent, frequent, favourites, your foods and saved meals, amounts in g/ml or servings with a live preview, edit, duplicate, remove, copy a meal from another day, save a meal, and daily totals with what's left of the targets. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
 - Phase 2 step 5: barcode scanning with the camera (native reader or a self-hosted WebAssembly reader) or by typing the number, from the Foods tab and when adding to the diary. Known products open straight away; unknown ones can be entered from the label with the barcode kept. 3 new unit tests and 2 Playwright tests (iPhone and desktop). Checked in Chromium with a fake camera that the reader loads under the CSP.
+- Phase 2 step 6: dashboard with calories and macros (ring and bars), current goal, quick actions, steps and cardio, weekly training, body weight (latest, 7-day average, change and a small chart), privacy mode, and cards you can move, hide and show. 7 new unit tests and 3 Playwright tests (iPhone and desktop).

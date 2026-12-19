@@ -323,68 +323,74 @@ const macroRows: { key: Exclude<Nutrient, "energy_kcal">; label: string; target:
   ];
 
 function DaySummary({ totals, target }: { totals: Totals; target: DiaryData["target"] }) {
+  return (
+    <Card className="shadow-soft" data-testid="day-summary">
+      <CardContent className="pt-6">
+        <DayTotals totals={totals} target={target} />
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Calories ring and macro bars for a day, against the day's targets. Also used on the dashboard (§6). */
+export function DayTotals({ totals, target }: { totals: Totals; target: DiaryData["target"] }) {
   const { preferences: p } = usePreferences();
   const left = target ? remaining(target, totals) : null;
   return (
-    <Card className="shadow-soft" data-testid="day-summary">
-      <CardContent className="flex flex-col gap-5 pt-6 sm:flex-row sm:items-center">
-        <ProgressRing
-          value={totals.values.energy_kcal}
-          max={target?.calories_kcal ?? 0}
-          label="Calories eaten against target"
-          size={132}
-          colorClassName="text-nutrition"
-        >
-          <span className="text-center">
-            <span className="block text-xl font-semibold tabular-nums">
-              {formatEnergy(totals.values.energy_kcal, p.energy_unit).replace(/ (kcal|kJ)$/, "")}
-            </span>
-            <span className="block text-xs text-muted-foreground">{p.energy_unit === "kj" ? "kJ" : "kcal"} eaten</span>
+    <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+      <ProgressRing
+        value={totals.values.energy_kcal}
+        max={target?.calories_kcal ?? 0}
+        label="Calories eaten against target"
+        size={132}
+        colorClassName="text-nutrition"
+      >
+        <span className="text-center">
+          <span className="block text-xl font-semibold tabular-nums">
+            {formatEnergy(totals.values.energy_kcal, p.energy_unit).replace(/ (kcal|kJ)$/, "")}
           </span>
-        </ProgressRing>
-        <div className="min-w-0 flex-1 space-y-3">
-          {target && left ? (
-            <p className="text-sm" data-testid="remaining">
-              <span className="font-semibold tabular-nums">
-                {formatEnergy(Math.abs(left.energy_kcal), p.energy_unit)} {left.energy_kcal >= 0 ? "left" : "over"}
-              </span>{" "}
-              <span className="text-muted-foreground">of {formatEnergy(target.calories_kcal, p.energy_unit)}</span>
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Set daily targets on Goals &amp; Calculators to see what&apos;s left.
-            </p>
-          )}
-          {(["energy_kcal", "protein_g", "carbs_g", "fat_g"] as const).some((k) => totals.incomplete.has(k)) && (
-            <p className="text-xs text-muted-foreground">
-              Some foods don&apos;t list calories or every macro, so these totals may be low.
-            </p>
-          )}
-          {macroRows.map((m) => {
-            const eaten = totals.values[m.key];
-            const goal = target?.[m.target] ?? null;
-            const diff = goal !== null ? round(goal - eaten, 1) : null;
-            return (
-              <div key={m.key} className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span>{m.label}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {round(eaten, 1)}
-                    {goal !== null && ` / ${round(goal, 0)}`} g
-                    {diff !== null && ` · ${Math.abs(diff)} g ${diff >= 0 ? "left" : "over"}`}
-                  </span>
-                </div>
-                {goal !== null && goal > 0 && (
-                  <Progress
-                    value={Math.min(100, (eaten / goal) * 100)}
-                    aria-label={`${m.label} eaten against target`}
-                  />
-                )}
+          <span className="block text-xs text-muted-foreground">{p.energy_unit === "kj" ? "kJ" : "kcal"} eaten</span>
+        </span>
+      </ProgressRing>
+      <div className="min-w-0 flex-1 space-y-3">
+        {target && left ? (
+          <p className="text-sm" data-testid="remaining">
+            <span className="font-semibold tabular-nums">
+              {formatEnergy(Math.abs(left.energy_kcal), p.energy_unit)} {left.energy_kcal >= 0 ? "left" : "over"}
+            </span>{" "}
+            <span className="text-muted-foreground">of {formatEnergy(target.calories_kcal, p.energy_unit)}</span>
+          </p>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Set daily targets on Goals &amp; Calculators to see what&apos;s left.
+          </p>
+        )}
+        {(["energy_kcal", "protein_g", "carbs_g", "fat_g"] as const).some((k) => totals.incomplete.has(k)) && (
+          <p className="text-xs text-muted-foreground">
+            Some foods don&apos;t list calories or every macro, so these totals may be low.
+          </p>
+        )}
+        {macroRows.map((m) => {
+          const eaten = totals.values[m.key];
+          const goal = target?.[m.target] ?? null;
+          const diff = goal !== null ? round(goal - eaten, 1) : null;
+          return (
+            <div key={m.key} className="space-y-1">
+              <div className="flex justify-between text-sm">
+                <span>{m.label}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  {round(eaten, 1)}
+                  {goal !== null && ` / ${round(goal, 0)}`} g
+                  {diff !== null && ` · ${Math.abs(diff)} g ${diff >= 0 ? "left" : "over"}`}
+                </span>
               </div>
-            );
-          })}
-        </div>
-      </CardContent>
-    </Card>
+              {goal !== null && goal > 0 && (
+                <Progress value={Math.min(100, (eaten / goal) * 100)} aria-label={`${m.label} eaten against target`} />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
   );
 }
