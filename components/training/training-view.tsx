@@ -1,7 +1,20 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Copy, Pencil, Plus, Settings2, Star, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Pencil,
+  Play,
+  Plus,
+  Settings2,
+  Star,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   activateProgramme,
@@ -27,6 +40,9 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { addDays, formatDate, isoWeekday, todayIn, weekDates, type IsoDate } from "@/lib/domain/dates";
 import { moveDay, splitLabels, splitTypes, weekPlan, type PlanDay, type SplitType } from "@/lib/domain/programmes";
+import { beginWorkout, findUnfinishedWorkout } from "@/components/workout/use-workout";
+import type { ExerciseRow } from "@/lib/domain/exercises";
+import { startDraft, type WorkoutDraft } from "@/lib/domain/workout";
 import { TemplateEditor } from "./template-editor";
 import { useProgrammes, useScheduledWeek, type Programme, type Template } from "./use-training-data";
 
@@ -37,47 +53,119 @@ const dayName = (date: IsoDate) => weekdayNames[isoWeekday(date) - 1];
 export function TrainingView() {
   const { programmes, reload } = useProgrammes();
   const { data: library } = useExerciseData();
+  const { preferences: p } = usePreferences();
+  const router = useRouter();
   const [tab, setTab] = useState("week");
+  const [unfinished, setUnfinished] = useState<WorkoutDraft | null>(null);
+  const [starting, setStarting] = useState(false);
+
+  useEffect(() => {
+    findUnfinishedWorkout().then(setUnfinished, () => setUnfinished(null));
+  }, []);
 
   if (!programmes || !library) return <Skeleton className="h-96 rounded-2xl" aria-label="Loading training" />;
-  const active = programmes.find((p) => p.is_active) ?? null;
+  const active = programmes.find((x) => x.is_active) ?? null;
+
+  const start = async (template: Template | null) => {
+    if (unfinished) {
+      toast.error("Finish or discard the workout in progress first.");
+      return;
+    }
+    setStarting(true);
+    const draft = startDraft({
+      id: crypto.randomUUID(),
+      date: todayIn(p.timezone),
+      now: new Date(),
+      newId: () => crypto.randomUUID(),
+      exercises: new Map<string, ExerciseRow>(library.exercises.map((e) => [e.id, e])),
+      template,
+      programmeId: active?.id ?? null,
+    });
+    if (await beginWorkout(draft)) router.push("/training/workout");
+    else {
+      setStarting(false);
+      toast.error("Your session has expired. Sign in again.");
+    }
+  };
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="gap-5">
-      <TabsList className="h-11 w-full sm:w-auto">
-        <TabsTrigger value="week" className="px-6">
-          This week
-        </TabsTrigger>
-        <TabsTrigger value="programmes" className="px-6">
-          Programmes
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="week">
-        {active ? (
-          <WeekPlanner programme={active} />
-        ) : (
-          <Card className="shadow-soft">
-            <CardContent className="space-y-3 pt-6">
+    <div className="space-y-5">
+      {unfinished ? (
+        <Card className="border-training/40 bg-training/5 shadow-soft" data-testid="unfinished-workout">
+          <CardContent className="flex flex-wrap items-center gap-3 pt-5">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Workout in progress: {unfinished.name}</p>
               <p className="text-sm text-muted-foreground">
-                {programmes.length
-                  ? "No programme is active. Choose one under Programmes to see your week."
-                  : "You don't have a programme yet. Create one to plan your week."}
+                Started{" "}
+                {new Date(unfinished.started_at).toLocaleString(p.locale, {
+                  timeZone: p.timezone,
+                  weekday: "short",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })}
               </p>
-              <Button type="button" className="h-11 rounded-xl" onClick={() => setTab("programmes")}>
-                Go to programmes
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </TabsContent>
-      <TabsContent value="programmes">
-        <ProgrammesPanel programmes={programmes} exercises={library.exercises} reload={reload} />
-      </TabsContent>
-    </Tabs>
+            </div>
+            <Button asChild className="h-11 rounded-xl">
+              <Link href="/training/workout">
+                <Play aria-hidden /> Resume workout
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          className="h-11 rounded-xl"
+          disabled={starting}
+          onClick={() => start(null)}
+        >
+          <Plus aria-hidden /> Start an empty workout
+        </Button>
+      )}
+      <Tabs value={tab} onValueChange={setTab} className="gap-5">
+        <TabsList className="h-11 w-full sm:w-auto">
+          <TabsTrigger value="week" className="px-6">
+            This week
+          </TabsTrigger>
+          <TabsTrigger value="programmes" className="px-6">
+            Programmes
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="week">
+          {active ? (
+            <WeekPlanner programme={active} onStart={unfinished || starting ? null : start} />
+          ) : (
+            <Card className="shadow-soft">
+              <CardContent className="space-y-3 pt-6">
+                <p className="text-sm text-muted-foreground">
+                  {programmes.length
+                    ? "No programme is active. Choose one under Programmes to see your week."
+                    : "You don't have a programme yet. Create one to plan your week."}
+                </p>
+                <Button type="button" className="h-11 rounded-xl" onClick={() => setTab("programmes")}>
+                  Go to programmes
+                </Button>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+        <TabsContent value="programmes">
+          <ProgrammesPanel programmes={programmes} exercises={library.exercises} reload={reload} />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 }
 
-function WeekPlanner({ programme }: { programme: Programme }) {
+function WeekPlanner({
+  programme,
+  onStart,
+}: {
+  programme: Programme;
+  /** null while a workout is already in progress or starting. */
+  onStart: ((template: Template) => void) | null;
+}) {
   const { preferences: p, loaded } = usePreferences();
   const [offset, setOffset] = useState(0);
   const [version, setVersion] = useState(0);
@@ -157,6 +245,11 @@ function WeekPlanner({ programme }: { programme: Programme }) {
                       )}
                       {day.scheduled?.status === "completed" && <Badge variant="secondary">Done</Badge>}
                     </div>
+                    {t && day.date === today && day.scheduled?.status !== "completed" && onStart && (
+                      <Button type="button" className="mt-2 h-11 rounded-xl" onClick={() => onStart(t)}>
+                        <Play aria-hidden /> Start {t.name}
+                      </Button>
+                    )}
                   </div>
                   <Button
                     type="button"
