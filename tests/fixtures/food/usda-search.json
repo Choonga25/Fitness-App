@@ -1,0 +1,29 @@
+{
+  "totalHits": 3,
+  "foods": [
+    {
+      "fdcId": 100001,
+      "description": "Test chicken breast, raw",
+      "dataType": "Foundation",
+      "foodNutrients": [
+        { "nutrientId": 1003, "nutrientName": "Protein", "nutrientNumber": "203", "unitName": "G", "value": 22.5 },
+        { "nutrientId": 1004, "nutrientName": "Total lipid (fat)", "nutrientNumber": "204", "unitName": "G", "value": 2.6 },
+        { "nutrientId": 2048, "nutrientName": "Energy (Atwater Specific Factors)", "nutrientNumber": "958", "unitName": "KCAL", "value": 118 },
+        { "nutrientId": 1093, "nutrientName": "Sodium, Na", "nutrientNumber": "307", "unitName": "MG", "value": 50 }
+      ]
+    },
+    {
+      "fdcId": 100002,
+      "description": "Test chicken breast, roasted",
+      "dataType": "SR Legacy",
+      "foodNutrients": [
+        { "nutrientNumber": "208", "unitName": "KCAL", "value": 165 },
+        { "nutrientNumber": "268", "unitName": "KJ", "value": 690 },
+        { "nutrientNumber": "203", "unitName": "G", "value": 31 },
+        { "nutrientNumber": "204", "unitName": "G", "value": 3.6 },
+        { "nutrientNumber": "205", "unitName": "G", "value": 0 }
+      ]
+    },
+    { "fdcId": 100003, "description": "Test water, tap", "dataType": "SR Legacy", "foodNutrients": [] }
+  ]
+}

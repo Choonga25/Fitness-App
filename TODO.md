@@ -6,15 +6,16 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [ ] Owner creates the Supabase projects and Vercel deployment (docs/SETUP.md)
 - [x] BMR/TDEE calculator with overridable, dated calorie and macro targets and safety warnings (§8)
 - [x] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
-- [ ] Food database search (Open Food Facts + USDA), custom foods and label entry (§7)
-- [ ] Food diary (§7)
+- [x] Food database search (Open Food Facts + USDA), custom foods, label entry and favourites (§7)
+- [ ] Food diary, including recently and frequently logged foods (§7)
 - [ ] Barcode scanning (§7)
 - [ ] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6)
 - [ ] Nutrition history (§7)
 
 ## Questions for later phases
-- [ ] Contact email to put in the Open Food Facts User-Agent, which their API requires (§7, Phase 2 step 3)
-- [ ] USDA FoodData Central API key, free from api.data.gov (§7, Phase 2 step 3)
+- [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
+- [x] USDA FoodData Central API key (§7): supplied 19/12/2026, set as `USDA_API_KEY`
+- [ ] Owner adds `FOOD_API_CONTACT` and `USDA_API_KEY` to Vercel (docs/SETUP.md step 4)
 - [ ] Optional extra PIN/biometric lock on the medication diary? (§21, Phase 6)
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
@@ -28,7 +29,7 @@ Carried into later phases from Phase 1:
 - [ ] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
 - [ ] Service worker, offline cache and clearing local data on logout (§28, Phase 8). Sign-out already sends Clear-Site-Data.
 - [ ] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
-- [ ] Rate limiting for our own API routes once they exist (food search proxy, exports) (§27, Phase 2). Sign-in relies on Supabase Auth's built-in rate limits.
+- [x] Rate limiting for food search (§27). Still needed for exports (Phase 7). Sign-in relies on Supabase Auth's built-in rate limits.
 - [ ] Free-tier usage warnings (§29, Phase 8)
 - [ ] Accessibility audit with automated axe checks (§31, Phase 9)
 

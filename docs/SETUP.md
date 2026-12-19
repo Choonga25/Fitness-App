@@ -66,6 +66,8 @@ Open **Authentication → Users → Add user → Create new user**. Enter your e
    - `NEXT_PUBLIC_SUPABASE_URL`: the Project URL, from **Project Settings → Data API**
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the **publishable** key
    - `SUPABASE_SECRET_KEY`: the **secret** key (keep this private; never share or commit it)
+   - `FOOD_API_CONTACT`: your email address. Open Food Facts requires apps to send a contact email with each request.
+   - `USDA_API_KEY`: your free key from [api.data.gov/signup](https://api.data.gov/signup/) (keep this private)
 3. Start the app:
    ```powershell
    pnpm dev
@@ -76,7 +78,7 @@ Open **Authentication → Users → Add user → Create new user**. Enter your e
 
 1. Sign in at [vercel.com](https://vercel.com) with your GitHub account and choose **Add New → Project**.
 2. Import **Choonga25/Fitness-App**. Vercel detects Next.js automatically.
-3. Under **Environment Variables**, add the three values from the **getjacked** (production) project, as in step 3.
+3. Under **Environment Variables**, add the three values from the **getjacked** (production) project, as in step 3, plus `FOOD_API_CONTACT` and `USDA_API_KEY`. If the project already exists, add them under **Settings → Environment Variables** and redeploy.
 4. Click **Deploy**. You'll get an address such as `https://fitness-app-yourname.vercel.app`.
 5. Optional but faster: in the Vercel project, **Settings → Functions → Function Region**, choose **Sydney (syd1)**.
 6. Back in Supabase (**getjacked** project), open **Authentication → URL Configuration**:
