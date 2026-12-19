@@ -51,3 +51,6 @@ supabase/.branches
 /blob-report/
 /playwright/.cache/
 /tests/e2e/.auth/
+
+# Barcode reader WebAssembly, copied from node_modules on install
+/public/wasm/

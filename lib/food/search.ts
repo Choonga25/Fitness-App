@@ -126,7 +126,7 @@ async function cached(
  * point at them, refreshing values for foods already saved. Returns the rows
  * in the same order.
  */
-async function saveExternalFoods(foods: NormalisedFood[]): Promise<FoodRow[]> {
+export async function saveExternalFoods(foods: NormalisedFood[]): Promise<FoodRow[]> {
   if (foods.length === 0) return [];
   const admin = getSupabaseAdminClient();
   const now = new Date().toISOString();

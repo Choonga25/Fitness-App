@@ -25,7 +25,7 @@ New here? Follow [`docs/SETUP.md`](docs/SETUP.md). In short:
 
 ```bash
 corepack enable
-pnpm install
+pnpm install                 # also copies the barcode reader into public/wasm
 cp .env.example .env.local   # then fill in your Supabase keys
 pnpm dev                     # http://localhost:3000
 ```

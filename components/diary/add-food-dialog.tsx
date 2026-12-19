@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, ScanBarcode, Search } from "lucide-react";
 import { toast } from "sonner";
 import { logFood, logSavedMeal } from "@/app/(app)/nutrition/diary-actions";
-import { searchFoodDatabase } from "@/app/(app)/nutrition/actions";
+import { findByBarcode, searchFoodDatabase } from "@/app/(app)/nutrition/actions";
+import { BarcodeScanner } from "@/components/food/barcode-scanner";
+import { CustomFoodDialog } from "@/components/food/custom-food-dialog";
 import { FoodBadges } from "@/components/food/food-badges";
 import { FoodResultRow } from "@/components/food/food-result-row";
 import { NumberField } from "@/components/goals/number-field";
@@ -72,6 +74,8 @@ function AddFood({
   const [results, setResults] = useState<{ yours: FoodRow[]; database: FoodRow[]; notices: string[] } | null>(null);
   const [searching, startSearch] = useTransition();
   const [logging, startLogging] = useTransition();
+  const [scanning, setScanning] = useState(false);
+  const [labelFor, setLabelFor] = useState<string | null>(null);
 
   if (picked) {
     const last = data.history.find((h) => h.food_id === picked.id);
@@ -133,6 +137,39 @@ function AddFood({
           <Search aria-hidden /> {searching ? "Searching…" : "Search"}
         </Button>
       </form>
+      <Button type="button" variant="outline" className="h-11 w-full rounded-xl" onClick={() => setScanning(true)}>
+        <ScanBarcode aria-hidden /> Scan a barcode
+      </Button>
+      <BarcodeScanner
+        open={scanning}
+        onOpenChange={setScanning}
+        onFound={(food) => {
+          setScanning(false);
+          setPicked(food);
+        }}
+        onEnterLabel={(barcode) => {
+          setScanning(false);
+          setLabelFor(barcode);
+        }}
+      />
+      <CustomFoodDialog
+        open={labelFor !== null}
+        mode="nutrition_label"
+        editing={null}
+        initialBarcode={labelFor ?? undefined}
+        onOpenChange={(o) => {
+          if (!o) setLabelFor(null);
+        }}
+        onSaved={() => {
+          const code = labelFor;
+          setLabelFor(null);
+          if (!code) return;
+          // The new food is yours now, so the lookup finds it first.
+          void findByBarcode(code).then((res) => {
+            if (res.status === "found") setPicked(res.food);
+          });
+        }}
+      />
 
       {results ? (
         <div className="space-y-3" aria-live="polite">

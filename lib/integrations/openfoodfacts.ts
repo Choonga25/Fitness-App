@@ -142,3 +142,25 @@ export async function searchOpenFoodFacts(
   const body = (await res.json()) as { products?: OffProduct[] };
   return (body.products ?? []).map(parseOffProduct).filter((f): f is NormalisedFood => f !== null);
 }
+
+export function offProductUrl(barcode: string): string {
+  return `${OFF_BASE_URL}/api/v2/product/${encodeURIComponent(barcode)}.json?fields=${OFF_FIELDS}`;
+}
+
+/**
+ * Looks up one product by barcode (15 product reads a minute allowed).
+ * Returns null when Open Food Facts doesn't have it or it has no usable
+ * nutrition. Throws on network or server errors.
+ */
+export async function fetchOffProduct(barcode: string, signal?: AbortSignal): Promise<NormalisedFood | null> {
+  const res = await fetch(offProductUrl(barcode), {
+    headers: { "User-Agent": offUserAgent(), Accept: "application/json" },
+    signal,
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Open Food Facts product lookup failed (${res.status})`);
+  const body = (await res.json()) as { status?: number; product?: OffProduct };
+  if (body.status !== 1 || !body.product) return null;
+  return parseOffProduct({ ...body.product, code: body.product.code ?? barcode });
+}

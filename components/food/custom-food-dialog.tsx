@@ -29,26 +29,30 @@ export function CustomFoodDialog({
   open,
   mode,
   editing,
+  initialBarcode,
   onOpenChange,
   onSaved,
 }: {
   open: boolean;
   mode: CustomFoodMode;
   editing: FoodRow | null;
+  /** A scanned barcode that wasn't found, to save with the new food. */
+  initialBarcode?: string;
   onOpenChange: (open: boolean) => void;
-  onSaved: () => void;
+  onSaved: (id: string) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         {open && (
           <CustomFoodForm
-            key={editing?.id ?? mode}
+            key={editing?.id ?? `${mode}-${initialBarcode ?? ""}`}
             mode={editing ? (editing.source === "nutrition_label" ? "nutrition_label" : "custom") : mode}
             editing={editing}
-            onDone={() => {
+            initialBarcode={initialBarcode}
+            onDone={(id) => {
               onOpenChange(false);
-              onSaved();
+              onSaved(id);
             }}
           />
         )}
@@ -63,18 +67,20 @@ const n = (v: string) => (v.trim() === "" ? null : Number(v));
 function CustomFoodForm({
   mode,
   editing,
+  initialBarcode,
   onDone,
 }: {
   mode: CustomFoodMode;
   editing: FoodRow | null;
-  onDone: () => void;
+  initialBarcode?: string;
+  onDone: (id: string) => void;
 }) {
   const { preferences: p } = usePreferences();
   const label = mode === "nutrition_label";
   const [f, setF] = useState({
     name: editing?.name ?? "",
     brand: editing?.brand ?? "",
-    barcode: editing?.barcode ?? "",
+    barcode: editing?.barcode ?? initialBarcode ?? "",
     basis: editing?.basis ?? "per_100g",
     // Labels have a per-100 column; home-made foods are easier per serving. Edits show stored per-100 values.
     valuesPer: editing || label ? "100" : "serving",
@@ -134,7 +140,7 @@ function CustomFoodForm({
         return;
       }
       toast.success(editing ? "Food updated." : "Food saved to your foods.");
-      onDone();
+      onDone(res.id);
     });
   };
 
