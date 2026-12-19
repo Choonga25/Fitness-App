@@ -30,6 +30,7 @@ test.describe("food database", () => {
     await signIn(page, user.email, user.password);
     await expect(page).toHaveURL(/\/dashboard$/);
     await page.goto("/nutrition");
+    await page.getByRole("tab", { name: "Foods" }).click();
   });
   test.afterEach(async () => {
     await deleteUser(user.id);

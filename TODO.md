@@ -7,7 +7,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] BMR/TDEE calculator with overridable, dated calorie and macro targets and safety warnings (§8)
 - [x] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
 - [x] Food database search (Open Food Facts + USDA), custom foods, label entry and favourites (§7)
-- [ ] Food diary, including recently and frequently logged foods (§7)
+- [x] Food diary, including recently and frequently logged foods, saved meals, copying meals and custom meal categories (§7)
 - [ ] Barcode scanning (§7)
 - [ ] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6)
 - [ ] Nutrition history (§7)
@@ -20,6 +20,8 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
 ## Outstanding requirements
+- [ ] Named portions (for example "1 slice = 38 g") for foods, used as a diary unit (§7)
+- [ ] Log meals from the meal planner and custom recipes into the diary (§7, Phase 5)
 Tracked per phase in DEVELOPMENT.md.
 
 Carried into later phases from Phase 1:

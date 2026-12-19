@@ -4,7 +4,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is on branch `phase-2-food-database`.
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is on branch `phase-2-food-diary`.
 - Last updated: 15/12/2026
 
 ## Roadmap
@@ -64,6 +64,12 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Custom foods and label entries are stored per 100 g/ml; values typed per serving are scaled. Impossible results (more than 100 g per 100 g, over 950 kcal, sugar above carbohydrates) are refused | Catches unit and serving mistakes | Accepting anything | §7 |
 | 19/12/2026 | Removing a custom food archives it; diary entries keep their own copy of the values | Preserves history | Hard delete | §7 |
 | 19/12/2026 | API tests use made-up fixtures in each API's shape (`tests/fixtures/food`); E2E tests seed the search cache, so tests never call the real APIs | Deterministic tests that don't use the free quotas; the container can't reach the APIs | Live API tests | §31 |
+| 19/12/2026 | Diary entries store a snapshot of the food's name, source, quality and nutrients for the amount eaten. Editing an amount rescales the entry's own snapshot; copying a meal copies snapshots; logging a saved meal uses the foods' current values | History never changes when a food is edited later | Recomputing from the food | §7 |
+| 19/12/2026 | Totals that include an entry with a missing value are marked incomplete, and the day shows a note when calories or macros are affected | Missing data is never shown as zero | Treating gaps as 0 silently | §7, §23 |
+| 19/12/2026 | Units for logging: grams or millilitres (by the food's basis) and servings when the food has a serving size. Named portions (`food_portions`) wait until a portion editor exists | Covers labels and home cooking without inventing portion weights | Guessed household measures | §7 |
+| 19/12/2026 | Recent = last 20 different foods in 90 days; Frequent = foods logged at least twice in 90 days, by count | Simple, predictable lists | Time-weighted scores | §7 |
+| 19/12/2026 | Meal categories can be added, renamed, reordered and removed only when nothing is logged in them (otherwise rename) | Removing a used category would hide history | Moving entries automatically | §7 |
+| 19/12/2026 | "Remaining" uses the target in force on the diary's date. Exercise calories aren't added yet (no exercise logging until Phase 4) | Spec forbids automatic target changes; the optional exercise setting needs exercise data | — | §7, §8, §16 |
 
 ## Progress notes
 ### 15/12/2026
@@ -84,3 +90,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - PR #2 and #3 merged. #3 merged into the step 1 branch instead of `main`, so PR #4 brings the same goals commit into `main`. From now on, PRs target `main` directly.
 - Owner supplied the Open Food Facts contact email and USDA key. They're kept in environment variables only.
 - Phase 2 step 3: food search (Open Food Facts and USDA, Australian products first, cached, rate limited), food details with sources and "Not listed" for missing values, custom foods, nutrition label entry, editing, removing and favourites. 18 new unit tests and 2 Playwright tests (run on iPhone and desktop).
+- Phase 2 step 4: food diary with date navigation, meals (Breakfast, Lunch, Dinner, Snacks and custom), adding from search, recent, frequent, favourites, your foods and saved meals, amounts in g/ml or servings with a live preview, edit, duplicate, remove, copy a meal from another day, save a meal, and daily totals with what's left of the targets. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
