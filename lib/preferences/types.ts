@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { layoutSchema } from "@/lib/domain/dashboard";
 
 /** Mirrors public.user_preferences (supabase/migrations/..._foundation.sql). */
 export const preferencesSchema = z.object({
@@ -17,6 +18,8 @@ export const preferencesSchema = z.object({
   privacy_mode: z.boolean(),
   hidden_categories: z.array(z.string()),
   deduct_exercise_calories: z.boolean(),
+  /** Card order and visibility; cleaned up by resolveLayout before use. */
+  dashboard_layout: layoutSchema.catch([]),
 });
 
 export type Preferences = z.infer<typeof preferencesSchema>;
@@ -37,6 +40,7 @@ export const defaultPreferences: Preferences = {
   privacy_mode: false,
   hidden_categories: [],
   deduct_exercise_calories: false,
+  dashboard_layout: [],
 };
 
 export const preferenceColumns = Object.keys(defaultPreferences).join(",");

@@ -53,7 +53,7 @@ async function readings(type: "body_weight" | "body_fat_percent") {
   return (data ?? []).map((r) => ({ date: r.measured_on as string, value: Number(r.value) }));
 }
 
-const GOAL_COLUMNS =
+export const GOAL_COLUMNS =
   "id, goal_type, fitness_goal, title, target_value, unit, start_date, target_date, status, supersedes_id, completed_at, notes, created_at, updated_at";
 
 async function latestMeasurement(type: "body_weight" | "body_fat_percent"): Promise<number | null> {

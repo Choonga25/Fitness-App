@@ -9,7 +9,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Food database search (Open Food Facts + USDA), custom foods, label entry and favourites (§7)
 - [x] Food diary, including recently and frequently logged foods, saved meals, copying meals and custom meal categories (§7)
 - [x] Barcode scanning by camera or typed number, with label entry for unknown products (§7)
-- [ ] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6)
+- [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards fill in with Phases 3, 5 and 6
 - [ ] Nutrition history (§7)
 
 ## Questions for later phases
