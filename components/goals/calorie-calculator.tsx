@@ -72,7 +72,10 @@ function initialForm(data: GoalsData, today: string, weightUnit: string, lengthU
   const heightCm = data.profile.height_cm ?? last?.heightCm ?? null;
   const weightKg = data.latestWeightKg ?? last?.weightKg ?? null;
   const age = data.profile.date_of_birth ? ageOn(data.profile.date_of_birth, today) : (last?.age ?? null);
-  const goal: FitnessGoal = last?.goal ?? "maintenance";
+  // The current fitness goal (§25) comes first, then the last calculation.
+  const activeGoal = data.goals.find((g) => g.goal_type === "fitness_goal" && g.status === "active")?.fitness_goal;
+  const goal: FitnessGoal = activeGoal ?? last?.goal ?? "maintenance";
+  const adjustment = last && last.goal === goal ? last.adjustmentPercent : goalSettings[goal].defaultAdjustmentPercent;
   return {
     age: age == null ? "" : String(age),
     sex: data.profile.sex_for_calculation ?? last?.sex ?? "",
@@ -82,7 +85,7 @@ function initialForm(data: GoalsData, today: string, weightUnit: string, lengthU
     activityLevel: last?.activityLevel ?? "moderate",
     trainingDays: String(last?.trainingDaysPerWeek ?? 4),
     goal,
-    adjustment: String(last?.adjustmentPercent ?? goalSettings[goal].defaultAdjustmentPercent),
+    adjustment: String(adjustment),
     proteinPerKg: String(last?.proteinGPerKg ?? macroDefaults.proteinGPerKg),
     fatPercent: String(last?.fatPercentOfCalories ?? macroDefaults.fatPercentOfCalories),
     bmrMethod: last?.bmrMethod ?? "mifflin_st_jeor",

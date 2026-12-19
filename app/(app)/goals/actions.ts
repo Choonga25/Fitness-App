@@ -2,6 +2,7 @@
 
 import { calculate, overriddenFields, safetyFlags, suggestionFor, type Sex } from "@/lib/domain/energy";
 import { DEFAULT_TIMEZONE, todayIn } from "@/lib/domain/dates";
+import { canChangeStatus, defaultGoalTitle, goalInputSchema, goalTypeInfo, type GoalStatus } from "@/lib/domain/goals";
 import { saveTargetsSchema } from "@/lib/nutrition/targets";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -97,4 +98,50 @@ export async function deleteFutureTarget(id: string): Promise<SaveTargetsResult>
     .maybeSingle();
   if (error || !data) return { ok: false, error: "Only targets that haven't started yet can be removed." };
   return { ok: true, id: data.id };
+}
+
+export type GoalActionResult = { ok: true; id: string } | { ok: false; error: string };
+
+/**
+ * Starts a goal (§25). For every type except milestones this replaces the
+ * open goal of the same type, which is kept as history.
+ */
+export async function startGoal(raw: unknown): Promise<GoalActionResult> {
+  const parsed = goalInputSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Check the values entered." };
+  const g = parsed.data;
+  const info = goalTypeInfo[g.goalType];
+  const supabase = await getSupabaseServerClient();
+  const { data, error } = await supabase.rpc("start_goal", {
+    p_goal_type: g.goalType,
+    p_title: g.title || defaultGoalTitle(g),
+    p_start_date: g.startDate,
+    p_fitness_goal: g.goalType === "fitness_goal" ? g.fitnessGoal : null,
+    p_target_value: info.progress === "none" && g.goalType !== "milestone" ? null : g.targetValue,
+    p_unit: g.goalType === "milestone" ? g.targetUnit || null : info.unit,
+    p_target_date: g.targetDate,
+    p_notes: g.notes || null,
+  });
+  if (error || !data) return { ok: false, error: "Couldn't save the goal. Try again." };
+  return { ok: true, id: data as string };
+}
+
+/** Pauses, resumes, completes or cancels a goal. Changed and finished goals stay as history. */
+export async function changeGoalStatus(id: string, to: GoalStatus): Promise<GoalActionResult> {
+  const supabase = await getSupabaseServerClient();
+  const { data: goal } = await supabase
+    .from("goals")
+    .select("status")
+    .eq("id", id)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (!goal) return { ok: false, error: "That goal no longer exists." };
+  if (!canChangeStatus(goal.status as GoalStatus, to)) return { ok: false, error: "That goal can't be changed now." };
+  const { error } = await supabase
+    .from("goals")
+    .update({ status: to, completed_at: to === "completed" ? new Date().toISOString() : null })
+    .eq("id", id)
+    .eq("status", goal.status);
+  if (error) return { ok: false, error: "Couldn't update the goal. Try again." };
+  return { ok: true, id };
 }

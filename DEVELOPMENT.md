@@ -4,7 +4,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is on branch `phase-2-calculator`.
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is on branch `phase-2-goals`, stacked on step 1.
 - Last updated: 15/12/2026
 
 ## Roadmap
@@ -52,6 +52,10 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 15/12/2026 | Targets are dated rows in `nutrition_targets`; saving again for the same start date replaces that day only, earlier dates are never changed, and only upcoming targets can be removed. Values changed by hand are saved in `manual_overrides` | Dated history without rewriting the past | Versioned single row | §8, §25 |
 | 15/12/2026 | Saving targets recalculates everything on the server and never logs a body weight or changes targets automatically | Browser values aren't trusted; spec forbids automatic changes | Client-side save | §8 |
 | 15/12/2026 | Energy constants: 7,700 kcal per kg of body weight change, used only for the labelled weekly projection | Standard rough estimate | Dynamic models (Hall) | §8 |
+| 15/12/2026 | Goals: one open (active or paused) goal per type, enforced by a partial unique index; milestones are unlimited. Changing a goal runs `public.start_goal`, which marks the open goal "superseded" and links the new one to it in one transaction | History is never overwritten, and a half-finished change can't leave two open goals | Editing the row in place | §25 |
+| 15/12/2026 | Goal progress: weight and body fat measure from the last reading on or before the start date to the target; steps use today, cardio and workouts use the current week. No data shows as "nothing logged", never as 0% | Missing data must not look like zero | Percent of target only | §23, §25 |
+| 15/12/2026 | Completed, changed and cancelled goals are final and stay in Goal history; only active and paused goals can change status | Keeps history trustworthy | Allow reopening | §25 |
+| 15/12/2026 | The calculator's goal starts from the current fitness goal, but saving a goal never changes calorie targets | Spec forbids automatic target changes | Recalculating targets when the goal changes | §8, §25 |
 
 ## Progress notes
 ### 15/12/2026
@@ -66,3 +70,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Wrote docs/SETUP.md for the owner's Supabase and Vercel setup on Windows without Docker.
 - CI found two sign-in timing bugs on slower machines (see TODO.md Bugs); both fixed and CI is green on PR #1.
 - Phase 2 started after the owner's go-ahead. Step 1: BMR/TDEE calculator, suggested calorie and macro targets, manual overrides, safety warnings and dated target history on the Goals & Calculators page. 20 new unit tests and 2 new Playwright tests (run on iPhone and desktop).
+- Phase 2 step 2: goals for fitness goal, target weight and body fat, daily steps, weekly cardio and workouts, and custom milestones, with start and target dates, progress, pause, resume, complete, cancel and history. New migration `20261216000100_goal_changes`. 12 new unit tests, 4 database tests and 2 Playwright tests.
