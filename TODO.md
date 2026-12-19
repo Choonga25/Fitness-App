@@ -10,7 +10,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Food diary, including recently and frequently logged foods, saved meals, copying meals and custom meal categories (§7)
 - [x] Barcode scanning by camera or typed number, with label entry for unknown products (§7)
 - [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards fill in with Phases 3, 5 and 6
-- [ ] Nutrition history (§7)
+- [x] Nutrition history: week and month views, daily averages, daily and weekly tables (§7)
 
 ## Questions for later phases
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`

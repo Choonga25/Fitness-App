@@ -4,7 +4,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is PR #7. Step 6 (dashboard) is on branch `phase-2-dashboard`.
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is PR #7. Step 6 (dashboard) is PR #8. Step 7 (nutrition history) is on branch `phase-2-history`.
 - Last updated: 19/12/2026
 
 ## Roadmap
@@ -80,6 +80,9 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Privacy mode replaces body weight, weight and body fat targets and medication details with a placeholder (not just a blur of the real value) until tapped. It can be turned on from the dashboard or Settings | A blurred number can still be read; the real value isn't put on screen | CSS blur only | §6, §22 |
 | 19/12/2026 | Cards for later phases (workout, planned meals, medication) say which phase brings them. Steps, cardio, weekly training and body weight already read their tables, so they fill in as those phases add logging. Quick actions for later phases link to those pages and say which phase | Honest about what works; no rework later | Hiding them until built | §1, §6 |
 | 19/12/2026 | Body weight card: latest reading, average of readings in the last 7 days, and change from the average of the 7 days before. Each shows "not enough readings" rather than a guess | Matches the spec's seven-day average without inventing values | Moving average across gaps | §6, §19 |
+| 19/12/2026 | Nutrition history averages use only days with food logged, and say how many days that is. Days with nothing logged show "Nothing logged" | An unlogged day is unknown, not zero calories; counting it as zero would make averages look low | Averaging over every day | §7, §23 |
+| 19/12/2026 | History shows a week (from the owner's week start) or a calendar month, with daily calories against the target in force each day, daily averages against average targets, a week-by-week table for months, and a day-by-day table | Covers daily, weekly and monthly review; tables carry the same numbers as the chart for screen readers | Separate day view | §7 |
+| 19/12/2026 | Charts use Recharts, single series in the nutrition colour with a dashed neutral target line and a two-item legend | Stack named in the spec; one series needs no colour palette | Hand-drawn SVG | §2, §7 |
 
 ## Progress notes
 ### 15/12/2026
@@ -103,3 +106,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Phase 2 step 4: food diary with date navigation, meals (Breakfast, Lunch, Dinner, Snacks and custom), adding from search, recent, frequent, favourites, your foods and saved meals, amounts in g/ml or servings with a live preview, edit, duplicate, remove, copy a meal from another day, save a meal, and daily totals with what's left of the targets. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
 - Phase 2 step 5: barcode scanning with the camera (native reader or a self-hosted WebAssembly reader) or by typing the number, from the Foods tab and when adding to the diary. Known products open straight away; unknown ones can be entered from the label with the barcode kept. 3 new unit tests and 2 Playwright tests (iPhone and desktop). Checked in Chromium with a fake camera that the reader loads under the CSP.
 - Phase 2 step 6: dashboard with calories and macros (ring and bars), current goal, quick actions, steps and cardio, weekly training, body weight (latest, 7-day average, change and a small chart), privacy mode, and cards you can move, hide and show. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
+- Phase 2 step 7: nutrition history tab with week and month views, daily calories chart with targets, daily averages of logged days, week-by-week and day-by-day tables. 6 new unit tests and 1 Playwright test (iPhone and desktop). All Phase 2 steps are now built.

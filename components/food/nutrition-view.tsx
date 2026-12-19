@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { FOOD_COLUMNS, toFoodRow, type FoodRow } from "@/lib/food/types";
 import { DiaryView } from "@/components/diary/diary-view";
+import { NutritionHistory } from "@/components/nutrition-history/history-view";
 import { BarcodeScanner } from "./barcode-scanner";
 import { CustomFoodDialog, type CustomFoodMode } from "./custom-food-dialog";
 import { FoodDetailDialog } from "./food-detail-dialog";
@@ -23,7 +24,7 @@ interface SearchState {
   notices: string[];
 }
 
-/** The nutrition page: the daily diary, and the food database with your own foods (§7). */
+/** The nutrition page: the daily diary, history, and the food database with your own foods (§7). */
 export function NutritionView() {
   return (
     <Tabs defaultValue="diary" className="gap-5">
@@ -31,12 +32,18 @@ export function NutritionView() {
         <TabsTrigger value="diary" className="px-6">
           Diary
         </TabsTrigger>
+        <TabsTrigger value="history" className="px-6">
+          History
+        </TabsTrigger>
         <TabsTrigger value="foods" className="px-6">
           Foods
         </TabsTrigger>
       </TabsList>
       <TabsContent value="diary">
         <DiaryView />
+      </TabsContent>
+      <TabsContent value="history">
+        <NutritionHistory />
       </TabsContent>
       <TabsContent value="foods">
         <FoodLibrary />
