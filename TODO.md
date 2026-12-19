@@ -12,7 +12,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards fill in with Phases 3, 5 and 6
 - [x] Nutrition history: week and month views, daily averages, daily and weekly tables (§7)
 - [x] Exercise library with search, filters, custom exercises, editable built-ins and original SVG muscle diagrams (§13)
-- [ ] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
+- [x] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
 - [ ] Live workout logging with drafts saved on the device and resume (§14)
 - [ ] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
 - [ ] Progressive overload charts and weekly training analytics (§15)
@@ -33,10 +33,11 @@ Carried into later phases from Phase 1:
 - [x] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
 - [ ] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 2/4)
 - [ ] Show values in the owner's chosen units everywhere (lb, in, mi, kJ) as features add numbers (§4)
-- [ ] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
+- [x] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
 - [ ] Service worker, offline cache and clearing local data on logout (§28, Phase 8). Sign-out already sends Clear-Site-Data.
 - [ ] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
 - [x] Rate limiting for food search (§27). Still needed for exports (Phase 7). Sign-in relies on Supabase Auth's built-in rate limits.
+- [ ] Dashboard "Today's workout" card reads the weekly plan and whether it's done (§6, Phase 3 step 3)
 - [ ] Free-tier usage warnings (§29, Phase 8)
 - [ ] Accessibility audit with automated axe checks (§31, Phase 9)
 

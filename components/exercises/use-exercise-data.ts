@@ -2,34 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import type { ExerciseRow, MuscleGroup } from "@/lib/domain/exercises";
+import { EXERCISE_COLUMNS, toExerciseRow, type ExerciseRow, type MuscleGroup } from "@/lib/domain/exercises";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export interface ExerciseData {
   muscles: MuscleGroup[];
   /** Built-in and own exercises, including built-ins the owner has replaced. */
   exercises: ExerciseRow[];
-}
-
-export const EXERCISE_COLUMNS =
-  "id, user_id, based_on_id, name, aliases, equipment, tracking_type, is_unilateral, instructions, is_archived, exercise_muscles(muscle_group_id, role)";
-
-export function toExerciseRow(raw: Record<string, unknown>): ExerciseRow {
-  const links = (raw.exercise_muscles ?? []) as { muscle_group_id: string; role: "primary" | "secondary" }[];
-  return {
-    id: raw.id as string,
-    user_id: (raw.user_id as string | null) ?? null,
-    based_on_id: (raw.based_on_id as string | null) ?? null,
-    name: raw.name as string,
-    aliases: (raw.aliases as string[] | null) ?? [],
-    equipment: raw.equipment as ExerciseRow["equipment"],
-    tracking_type: raw.tracking_type as ExerciseRow["tracking_type"],
-    is_unilateral: Boolean(raw.is_unilateral),
-    instructions: (raw.instructions as string | null) ?? null,
-    is_archived: Boolean(raw.is_archived),
-    primary: links.filter((l) => l.role === "primary").map((l) => l.muscle_group_id),
-    secondary: links.filter((l) => l.role === "secondary").map((l) => l.muscle_group_id),
-  };
 }
 
 /** Loads the muscle groups and every exercise the owner can see. */
