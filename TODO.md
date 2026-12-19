@@ -8,7 +8,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
 - [x] Food database search (Open Food Facts + USDA), custom foods, label entry and favourites (§7)
 - [x] Food diary, including recently and frequently logged foods, saved meals, copying meals and custom meal categories (§7)
-- [ ] Barcode scanning (§7)
+- [x] Barcode scanning by camera or typed number, with label entry for unknown products (§7)
 - [ ] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6)
 - [ ] Nutrition history (§7)
 

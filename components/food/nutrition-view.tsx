@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
-import { FileText, Plus, Search } from "lucide-react";
+import { FileText, Plus, ScanBarcode, Search } from "lucide-react";
 import { toast } from "sonner";
 import { searchFoodDatabase } from "@/app/(app)/nutrition/actions";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { FOOD_COLUMNS, toFoodRow, type FoodRow } from "@/lib/food/types";
 import { DiaryView } from "@/components/diary/diary-view";
+import { BarcodeScanner } from "./barcode-scanner";
 import { CustomFoodDialog, type CustomFoodMode } from "./custom-food-dialog";
 import { FoodDetailDialog } from "./food-detail-dialog";
 import { FoodResultRow } from "./food-result-row";
@@ -53,11 +54,17 @@ function FoodLibrary() {
   const [favourites, setFavourites] = useState<FoodRow[] | null>(null);
   const [version, setVersion] = useState(0);
   const [open, setOpen] = useState<FoodRow | null>(null);
-  const [form, setForm] = useState<{ open: boolean; mode: CustomFoodMode; editing: FoodRow | null }>({
+  const [form, setForm] = useState<{
+    open: boolean;
+    mode: CustomFoodMode;
+    editing: FoodRow | null;
+    barcode?: string;
+  }>({
     open: false,
     mode: "custom",
     editing: null,
   });
+  const [scanning, setScanning] = useState(false);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
 
   useEffect(() => {
@@ -149,7 +156,10 @@ function FoodLibrary() {
                   <Search aria-hidden /> {searching ? "Searching…" : "Search"}
                 </Button>
               </form>
-              <AddFoodButtons onAdd={(mode) => setForm({ open: true, mode, editing: null })} />
+              <AddFoodButtons
+                onAdd={(mode) => setForm({ open: true, mode, editing: null })}
+                onScan={() => setScanning(true)}
+              />
             </CardContent>
           </Card>
 
@@ -207,10 +217,23 @@ function FoodLibrary() {
           setForm({ open: true, mode: "custom", editing: food });
         }}
       />
+      <BarcodeScanner
+        open={scanning}
+        onOpenChange={setScanning}
+        onFound={(food) => {
+          setScanning(false);
+          setOpen(food);
+        }}
+        onEnterLabel={(barcode) => {
+          setScanning(false);
+          setForm({ open: true, mode: "nutrition_label", editing: null, barcode });
+        }}
+      />
       <CustomFoodDialog
         open={form.open}
         mode={form.mode}
         editing={form.editing}
+        initialBarcode={form.barcode}
         onOpenChange={(o) => setForm((f) => ({ ...f, open: o }))}
         onSaved={() => {
           reload();
@@ -221,9 +244,14 @@ function FoodLibrary() {
   );
 }
 
-function AddFoodButtons({ onAdd }: { onAdd: (mode: CustomFoodMode) => void }) {
+function AddFoodButtons({ onAdd, onScan }: { onAdd: (mode: CustomFoodMode) => void; onScan?: () => void }) {
   return (
     <div className="flex flex-wrap gap-2">
+      {onScan && (
+        <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={onScan}>
+          <ScanBarcode aria-hidden /> Scan a barcode
+        </Button>
+      )}
       <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => onAdd("custom")}>
         <Plus aria-hidden /> Create a food
       </Button>

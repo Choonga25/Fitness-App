@@ -1,6 +1,8 @@
 "use server";
 
 import { z } from "zod";
+import { normaliseBarcode } from "@/lib/food/barcode";
+import { lookupBarcode, type BarcodeLookup } from "@/lib/food/barcode-lookup";
 import { customFoodSchema, toStoredFood } from "@/lib/food/custom";
 import { createRateLimiter } from "@/lib/food/rate-limit";
 import { searchFoods, type FoodSearchResult } from "@/lib/food/search";
@@ -87,4 +89,20 @@ export async function setFavourite(foodId: string, favourite: boolean): Promise<
     : await supabase.from("food_favourites").delete().eq("food_id", id).eq("user_id", userId);
   if (error) return { ok: false, error: "Couldn't update favourites. Try again." };
   return { ok: true, id };
+}
+
+const barcodeLimiter = createRateLimiter(30, 60_000);
+
+export type BarcodeResult = BarcodeLookup | { status: "invalid"; message: string };
+
+/** Looks up a scanned or typed barcode (§7). */
+export async function findByBarcode(raw: string): Promise<BarcodeResult> {
+  const code = normaliseBarcode(String(raw ?? ""));
+  if (!code) return { status: "invalid", message: "That isn't a valid barcode. Check the numbers under the bars." };
+  const { supabase, userId } = await currentUser();
+  if (!userId) return { status: "unavailable", message: "Your session has expired. Sign in again." };
+  if (!barcodeLimiter.tryTake(userId)) {
+    return { status: "unavailable", message: "That's a lot of lookups. Wait a minute and try again." };
+  }
+  return lookupBarcode(supabase, userId, code);
 }

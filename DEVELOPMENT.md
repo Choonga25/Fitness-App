@@ -4,8 +4,8 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is on branch `phase-2-food-diary`.
-- Last updated: 15/12/2026
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is on branch `phase-2-barcode`.
+- Last updated: 19/12/2026
 
 ## Roadmap
 Phases follow spec §32. Each phase ends with its tests passing (§31) and a demo to the owner before the next one starts.
@@ -70,6 +70,11 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Recent = last 20 different foods in 90 days; Frequent = foods logged at least twice in 90 days, by count | Simple, predictable lists | Time-weighted scores | §7 |
 | 19/12/2026 | Meal categories can be added, renamed, reordered and removed only when nothing is logged in them (otherwise rename) | Removing a used category would hide history | Moving entries automatically | §7 |
 | 19/12/2026 | "Remaining" uses the target in force on the diary's date. Exercise calories aren't added yet (no exercise logging until Phase 4) | Spec forbids automatic target changes; the optional exercise setting needs exercise data | — | §7, §8, §16 |
+| 19/12/2026 | Barcode reading uses the browser's own BarcodeDetector where it supports EAN-13, EAN-8, UPC-A and UPC-E, and otherwise the `barcode-detector` ponyfill (ZXing compiled to WebAssembly), loaded only when the scanner opens | Safari and Firefox have no BarcodeDetector; one interface for both keeps the code simple | QuaggaJS (unmaintained), a paid scanning SDK | §7 |
+| 19/12/2026 | The ZXing WebAssembly file is copied into `public/wasm` on install and served by the app, and the CSP allows `'wasm-unsafe-eval'` (not `'unsafe-eval'`) | The ponyfill's default fetches it from a CDN, which the CSP blocks and which would leak usage to a third party | Allowing a CDN in the CSP | §7, §27 |
+| 19/12/2026 | Barcodes are checked (length and check digit) before any lookup, and UPC-A and EAN-13 forms of the same code match each other | Catches typos and mis-scans; the same product is printed both ways | Trusting the scan | §7 |
+| 19/12/2026 | Lookup order: your foods, foods already saved from Open Food Facts, then a live Open Food Facts product lookup (12 a minute). "Not found" is cached for 7 days. An unknown product can be entered from its label with the barcode filled in, so the next scan finds it | Fewer API calls and works offline for foods you've had before; nothing is invented when a product is missing | USDA branded foods (US products) | §7 |
+| 19/12/2026 | A typed barcode box sits under the camera view | Works when the camera is refused or the barcode is damaged, and lets tests run without a camera | Camera only | §7, §24 |
 
 ## Progress notes
 ### 15/12/2026
@@ -91,3 +96,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Owner supplied the Open Food Facts contact email and USDA key. They're kept in environment variables only.
 - Phase 2 step 3: food search (Open Food Facts and USDA, Australian products first, cached, rate limited), food details with sources and "Not listed" for missing values, custom foods, nutrition label entry, editing, removing and favourites. 18 new unit tests and 2 Playwright tests (run on iPhone and desktop).
 - Phase 2 step 4: food diary with date navigation, meals (Breakfast, Lunch, Dinner, Snacks and custom), adding from search, recent, frequent, favourites, your foods and saved meals, amounts in g/ml or servings with a live preview, edit, duplicate, remove, copy a meal from another day, save a meal, and daily totals with what's left of the targets. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
+- Phase 2 step 5: barcode scanning with the camera (native reader or a self-hosted WebAssembly reader) or by typing the number, from the Foods tab and when adding to the diary. Known products open straight away; unknown ones can be entered from the label with the barcode kept. 3 new unit tests and 2 Playwright tests (iPhone and desktop). Checked in Chromium with a fake camera that the reader loads under the CSP.
