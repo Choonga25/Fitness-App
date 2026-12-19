@@ -11,6 +11,7 @@ import {
   splitTypes,
   templateInputSchema,
 } from "@/lib/domain/programmes";
+import { workoutDraftSchema } from "@/lib/domain/workout";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export type TrainingResult = { ok: true; id: string } | { ok: false; error: string };
@@ -246,4 +247,35 @@ export async function resetWeekDay(date: string): Promise<TrainingResult> {
     .eq("status", "planned");
   if (error) return fail("Couldn't reset that day. Try again.");
   return { ok: true, id: date };
+}
+
+/**
+ * Saves the workout being logged, from the device's draft. Called every few
+ * seconds while training and once more when it's finished (§14).
+ */
+export async function saveWorkout(raw: unknown, finish: { endedAt: string } | null = null): Promise<TrainingResult> {
+  const parsed = workoutDraftSchema.safeParse(raw);
+  if (!parsed.success) return fail("Some of the workout details aren't valid. Check the numbers entered.");
+  const { supabase } = await signedIn();
+  const { data, error } = await supabase.rpc("save_workout_session", {
+    p_draft: parsed.data,
+    p_status: finish ? "completed" : "in_progress",
+    p_ended_at: finish?.endedAt ?? null,
+  });
+  if (error) return fail(error.code === "42501" ? expired : "Couldn't save the workout to your account yet.");
+  return { ok: true, id: data as string };
+}
+
+/** Throws away an unfinished workout. It's kept as abandoned, not deleted, so nothing is lost by mistake. */
+export async function discardWorkout(id: string): Promise<TrainingResult> {
+  const { supabase, userId } = await signedIn();
+  if (!userId) return fail(expired);
+  const { error } = await supabase
+    .from("workout_sessions")
+    .update({ status: "abandoned", deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .eq("status", "in_progress");
+  if (error) return fail("Couldn't discard the workout. Try again.");
+  return { ok: true, id };
 }

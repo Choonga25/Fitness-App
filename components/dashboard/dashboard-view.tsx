@@ -244,7 +244,7 @@ function renderCard(id: DashboardCardId, data: DashboardData, today: string, med
     case "activity":
       return <ActivityCard data={data} />;
     case "workout":
-      return <LaterPhase href="/training" text="Your scheduled workout and whether it's done will show here." />;
+      return <TodayWorkoutCard workout={data.todayWorkout} />;
     case "weekly_training":
       return <WeeklyTrainingCard data={data} />;
     case "body_weight":
@@ -436,6 +436,44 @@ function ActivityCard({ data }: { data: DashboardData }) {
           <p className="text-xs text-muted-foreground">Step and cardio logging arrive in Phase 4.</p>
         )}
       </div>
+    </div>
+  );
+}
+
+function TodayWorkoutCard({ workout }: { workout: DashboardData["todayWorkout"] }) {
+  if (workout.status === "in_progress")
+    return (
+      <div className="space-y-1" data-testid="today-workout">
+        <p className="text-lg font-semibold">{workout.name}</p>
+        <p className="text-sm text-muted-foreground">In progress</p>
+        <CardLink href="/training/workout">Resume workout</CardLink>
+      </div>
+    );
+  if (workout.status === "completed")
+    return (
+      <div className="space-y-1" data-testid="today-workout">
+        <p className="text-lg font-semibold">{workout.name ?? "Workout"}</p>
+        <Badge variant="secondary">Done</Badge>
+        <div>
+          <CardLink href="/training">See your week</CardLink>
+        </div>
+      </div>
+    );
+  if (workout.plan === "workout")
+    return (
+      <div className="space-y-1" data-testid="today-workout">
+        <p className="text-lg font-semibold">{workout.name}</p>
+        <p className="text-sm text-muted-foreground">Not started yet</p>
+        <CardLink href="/training">Start workout</CardLink>
+      </div>
+    );
+  return (
+    <div className="space-y-1" data-testid="today-workout">
+      <p className="text-lg font-semibold">{workout.plan === "rest" ? "Rest day" : "No programme yet"}</p>
+      <p className="text-sm text-muted-foreground">
+        {workout.plan === "rest" ? "Nothing planned today." : "Choose a programme to plan your week."}
+      </p>
+      <CardLink href="/training">{workout.plan === "rest" ? "See your week" : "Set up training"}</CardLink>
     </div>
   );
 }

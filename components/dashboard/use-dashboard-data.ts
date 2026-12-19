@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { addDays, type IsoDate } from "@/lib/domain/dates";
+import { addDays, isoWeekday, type IsoDate } from "@/lib/domain/dates";
 import type { Reading } from "@/lib/domain/dashboard";
 import { DIARY_COLUMNS, toDiaryEntry, type DiaryEntry } from "@/lib/nutrition/diary";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -18,8 +18,17 @@ export interface DashboardData {
   cardioMinutesToday: number | null;
   cardioMinutesThisWeek: number | null;
   workoutsThisWeek: number | null;
+  /** Today's planned workout and whether it's started or done (§6, §12). */
+  todayWorkout: TodayWorkout;
   /** Body weight readings from the last 30 days, in kg. */
   weights: Reading[];
+}
+
+export interface TodayWorkout {
+  /** "none" when there's no active programme. */
+  plan: "workout" | "rest" | "none";
+  name: string | null;
+  status: "not_started" | "in_progress" | "completed";
 }
 
 export interface DashboardPeriod {
@@ -32,6 +41,32 @@ const minutes = (rows: { duration_seconds: unknown; session_date: unknown }[], f
   const inRange = rows.filter((r) => (r.session_date as string) >= from && (r.session_date as string) <= to);
   return inRange.length ? Math.round(inRange.reduce((s, r) => s + Number(r.duration_seconds), 0) / 60) : null;
 };
+
+type Raw = Record<string, unknown>;
+const templateName = (t: unknown) => {
+  const row = (Array.isArray(t) ? t[0] : t) as Raw | null | undefined;
+  return row && !row.deleted_at ? (row.name as string) : null;
+};
+
+/** What today holds: a day changed for this week wins over the programme's weekly pattern. */
+function todayWorkout(today: IsoDate, programme: Raw | null, scheduled: Raw | null, sessions: Raw[]): TodayWorkout {
+  let plan: TodayWorkout["plan"] = "none";
+  let name: string | null = null;
+  if (scheduled) {
+    name = templateName(scheduled.workout_templates);
+    plan = scheduled.is_rest_day || !name ? "rest" : "workout";
+  } else if (programme) {
+    const day = ((programme.programme_schedule ?? []) as Raw[]).find((d) => d.weekday === isoWeekday(today));
+    name = day ? templateName(day.workout_templates) : null;
+    plan = !day || day.is_rest_day || !name ? "rest" : "workout";
+  }
+  const done = sessions.find((x) => x.status === "completed");
+  const going = sessions.find((x) => x.status === "in_progress");
+  if (going) return { plan, name: name ?? (going.name as string), status: "in_progress" };
+  if (done || scheduled?.status === "completed")
+    return { plan, name: name ?? ((done?.name as string) || null), status: "completed" };
+  return { plan, name, status: "not_started" };
+}
 
 /** Loads what the dashboard cards show for today and this week. */
 export function useDashboardData(period: DashboardPeriod | null) {
@@ -92,7 +127,26 @@ export function useDashboardData(period: DashboardPeriod | null) {
         .lte("measured_on", today)
         .is("deleted_at", null)
         .order("measured_on"),
-    ]).then(([entries, target, goals, steps, cardio, workouts, weights]) => {
+      supabase
+        .from("training_programmes")
+        .select("id, programme_schedule(weekday, is_rest_day, workout_templates(name, deleted_at))")
+        .eq("is_active", true)
+        .is("deleted_at", null)
+        .limit(1),
+      supabase
+        .from("scheduled_workouts")
+        .select("is_rest_day, status, workout_templates(name, deleted_at)")
+        .eq("scheduled_date", today)
+        .is("deleted_at", null)
+        .limit(1),
+      supabase
+        .from("workout_sessions")
+        .select("name, status")
+        .eq("session_date", today)
+        .in("status", ["in_progress", "completed"])
+        .is("deleted_at", null)
+        .order("started_at", { ascending: false }),
+    ]).then(([entries, target, goals, steps, cardio, workouts, weights, programme, scheduled, sessions]) => {
       if (cancelled) return;
       if (entries.error || target.error || goals.error) {
         toast.error("Couldn't load everything on your dashboard. Check your connection and refresh.");
@@ -118,6 +172,12 @@ export function useDashboardData(period: DashboardPeriod | null) {
         cardioMinutesThisWeek: minutes(cardioRows, weekStart, weekEnd),
         workoutsThisWeek: workouts.error ? null : (workouts.count ?? 0),
         weights: (weights.data ?? []).map((r) => ({ date: r.measured_on as string, value: Number(r.value) })),
+        todayWorkout: todayWorkout(
+          today,
+          (programme.data?.[0] as Raw | undefined) ?? null,
+          (scheduled.data?.[0] as Raw | undefined) ?? null,
+          (sessions.data ?? []) as Raw[],
+        ),
       });
     });
     return () => {
