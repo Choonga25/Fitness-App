@@ -11,6 +11,11 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Barcode scanning by camera or typed number, with label entry for unknown products (§7)
 - [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards fill in with Phases 3, 5 and 6
 - [x] Nutrition history: week and month views, daily averages, daily and weekly tables (§7)
+- [x] Exercise library with search, filters, custom exercises, editable built-ins and original SVG muscle diagrams (§13)
+- [ ] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
+- [ ] Live workout logging with drafts saved on the device and resume (§14)
+- [ ] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
+- [ ] Progressive overload charts and weekly training analytics (§15)
 
 ## Questions for later phases
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
@@ -25,7 +30,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 Tracked per phase in DEVELOPMENT.md.
 
 Carried into later phases from Phase 1:
-- [ ] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
+- [x] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
 - [ ] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 2/4)
 - [ ] Show values in the owner's chosen units everywhere (lb, in, mi, kJ) as features add numbers (§4)
 - [ ] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)

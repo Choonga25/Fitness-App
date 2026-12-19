@@ -3,8 +3,9 @@
 Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The full proposal is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Current status
-- Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is PR #5. Steps 1 to 3 are merged. Step 4 (food diary) is PR #6. Step 5 (barcode scanning) is PR #7. Step 6 (dashboard) is PR #8. Step 7 (nutrition history) is on branch `phase-2-history`.
+- Phase: 3, training. Phases 1 and 2 merged (Phase 2 = PRs #2 to #9, all merged 19/12/2026). Phase 3 plan approved by the owner 19/12/2026 (Claude Doc "GetJacked Phase 3 plan") and built in 5 steps, one pull request each: 1 exercise library and muscle diagrams, 2 programmes and weekly planner, 3 live workout logging, 4 rest timer and personal records, 5 progressive overload and weekly analytics.
+- Owner's Phase 3 answers: split presets offer suggested exercises or empty days, and suggested exercises can be changed by hand or swapped for an app-suggested alternative; rest timer and weight steps are adjustable, and the rest timer can be set to N/A per programme or workout.
+- Phase 3 step 1 (exercise library) is on branch `phase-3-exercise-library`.
 - Last updated: 19/12/2026
 
 ## Roadmap
@@ -13,9 +14,9 @@ Phases follow spec §32. Each phase ends with its tests passing (§31) and a dem
 | Phase | Scope (spec §32) | Main spec sections | Status |
 | --- | --- | --- | --- |
 | 0 | Spec review, architecture, schema, roadmap, questions | §1 | Done |
-| 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | In review |
-| 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | In progress |
-| 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | Not started |
+| 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | Done |
+| 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | Done |
+| 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | In progress |
 | 4 | Cardio, steps, body measurements, weight history, private progress photos | §16, §17, §19, §20 | Not started |
 | 5 | 50+ starter recipes, optimisation engine, daily/weekly/prep plans, shopping lists, grocery cost estimates | §9–11 | Not started |
 | 6 | Medication diary, schedules, weekly totals, reminders, unified calendar | §21, §22 | Not started |
@@ -83,6 +84,11 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Nutrition history averages use only days with food logged, and say how many days that is. Days with nothing logged show "Nothing logged" | An unlogged day is unknown, not zero calories; counting it as zero would make averages look low | Averaging over every day | §7, §23 |
 | 19/12/2026 | History shows a week (from the owner's week start) or a calendar month, with daily calories against the target in force each day, daily averages against average targets, a week-by-week table for months, and a day-by-day table | Covers daily, weekly and monthly review; tables carry the same numbers as the chart for screen readers | Separate day view | §7 |
 | 19/12/2026 | Charts use Recharts, single series in the nutrition colour with a dashed neutral target line and a two-item legend | Stack named in the spec; one series needs no colour palette | Hand-drawn SVG | §2, §7 |
+| 19/12/2026 | 164 built-in exercises written for GetJacked (names, aliases, equipment, tracking type, primary and secondary muscles), seeded by migration | Spec asks for a library covering the major muscle groups without paid libraries; nothing copied from another database | Importing an open exercise dataset | §13 |
+| 19/12/2026 | Editing a built-in exercise saves the owner's own copy (`exercises.based_on_id`), shown in the original's place; "Restore original" removes the copy. Built-in rows are never changed | Built-ins are shared read-only data; history keeps pointing at what was logged | Letting owners edit shared rows | §13, §27 |
+| 19/12/2026 | `save_exercise` database function saves an exercise and its muscles in one transaction, with the caller's rights | No half-saved exercises; RLS and ownership checks still apply | Several calls from the server action | §13, §26 |
+| 19/12/2026 | Muscle diagrams are original SVG front and back outlines, one shape per region id in `muscle_groups.diagram_region_ids`, paired muscles mirrored. Primary muscles in the training colour, secondary lighter, and both listed as text | Spec asks for original diagrams highlighting muscles in colour; text keeps it accessible | Licensed anatomy art | §13, §24 |
+| 19/12/2026 | Library search matches every word across names and aliases (for example "rdl", "ohp"), with muscle and equipment filters, all in the browser | About 170 rows load instantly and filter without network calls | Server-side search | §13, §30 |
 
 ## Progress notes
 ### 15/12/2026
@@ -107,3 +113,5 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Phase 2 step 5: barcode scanning with the camera (native reader or a self-hosted WebAssembly reader) or by typing the number, from the Foods tab and when adding to the diary. Known products open straight away; unknown ones can be entered from the label with the barcode kept. 3 new unit tests and 2 Playwright tests (iPhone and desktop). Checked in Chromium with a fake camera that the reader loads under the CSP.
 - Phase 2 step 6: dashboard with calories and macros (ring and bars), current goal, quick actions, steps and cardio, weekly training, body weight (latest, 7-day average, change and a small chart), privacy mode, and cards you can move, hide and show. 7 new unit tests and 3 Playwright tests (iPhone and desktop).
 - Phase 2 step 7: nutrition history tab with week and month views, daily calories chart with targets, daily averages of logged days, week-by-week and day-by-day tables. 6 new unit tests and 1 Playwright test (iPhone and desktop). All Phase 2 steps are now built.
+- Phase 2 complete: PRs #6 to #9 merged. Phase 3 plan written and approved.
+- Phase 3 step 1: exercise library with 164 built-in exercises, search by name or alias, muscle and equipment filters, original front and back muscle diagrams, custom exercises, and editable built-ins saved as your own version. 7 new unit tests, 4 database tests and 2 Playwright tests (iPhone and desktop).
