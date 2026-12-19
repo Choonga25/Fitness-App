@@ -1,0 +1,44 @@
+{
+  "count": 5,
+  "products": [
+    {
+      "code": "9300000000017",
+      "product_name": "Test Greek Yoghurt",
+      "brands": "Test Dairy Co, Other Brand",
+      "countries_tags": ["en:australia"],
+      "quantity": "1 kg",
+      "product_quantity_unit": "g",
+      "serving_size": "170 g",
+      "serving_quantity": 170,
+      "nutriments": {
+        "energy-kcal_100g": 97,
+        "energy-kj_100g": 406,
+        "proteins_100g": 9.1,
+        "carbohydrates_100g": 3.9,
+        "sugars_100g": 3.9,
+        "fat_100g": 5,
+        "sodium_100g": 0.04
+      }
+    },
+    {
+      "code": "9300000000024",
+      "product_name": "Test Sparkling Drink",
+      "countries_tags": ["en:australia", "en:new-zealand"],
+      "quantity": "375 ml",
+      "nutriments": { "energy-kj_100g": 180, "carbohydrates_100g": 10.6, "sugars_100g": 10.6 }
+    },
+    {
+      "code": "1234",
+      "product_name": "Test Imported Crackers",
+      "countries_tags": ["en:france"],
+      "nutriments": { "energy-kcal_100g": 450, "proteins_100g": 10, "carbohydrates_100g": 70, "fat_100g": 14 }
+    },
+    { "code": "9300000000031", "product_name": "Test Product Without Nutrition", "nutriments": {} },
+    { "code": "9300000000048", "product_name": "", "nutriments": { "energy-kcal_100g": 100 } },
+    {
+      "code": "9300000000055",
+      "product_name": "Test Bad Data",
+      "nutriments": { "energy-kcal_100g": 300, "proteins_100g": 250 }
+    }
+  ]
+}

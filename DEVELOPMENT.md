@@ -4,7 +4,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 
 ## Current status
 - Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
-- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is on branch `phase-2-goals`, stacked on step 1.
+- Phase 2 step 1 (calculator and dated targets) is PR #2. Step 2 (goals) is PR #4. Step 3 (food database) is on branch `phase-2-food-database`.
 - Last updated: 15/12/2026
 
 ## Roadmap
@@ -56,6 +56,14 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 15/12/2026 | Goal progress: weight and body fat measure from the last reading on or before the start date to the target; steps use today, cardio and workouts use the current week. No data shows as "nothing logged", never as 0% | Missing data must not look like zero | Percent of target only | §23, §25 |
 | 15/12/2026 | Completed, changed and cancelled goals are final and stay in Goal history; only active and paused goals can change status | Keeps history trustworthy | Allow reopening | §25 |
 | 15/12/2026 | The calculator's goal starts from the current fitness goal, but saving a goal never changes calorie targets | Spec forbids automatic target changes | Recalculating targets when the goal changes | §8, §25 |
+| 19/12/2026 | Food search runs as a server action on submit: your foods first, then Open Food Facts (one Australia-only search, plus a worldwide one if it finds fewer than 8) and USDA Foundation/SR Legacy foods. Results are cached for 7 days in `food_search_cache` and saved as built-in `foods` rows so diary entries can point at them | OFF allows 10 searches a minute and forbids search-as-you-type; the cache keeps repeat searches free | Route handler; v2 search (no full-text) | §7, §30 |
+| 19/12/2026 | OFF full-text search uses the legacy `/cgi/search.pl` endpoint | The v2 and v3 APIs have no full-text search; Search-a-licious documentation isn't public enough to rely on | Search-a-licious | §7 |
+| 19/12/2026 | Rate limits: 8 OFF and 30 USDA requests a minute per server instance, and 20 searches a minute per person | Stays under the providers' limits and limits abuse | Database-backed limiter | §27 |
+| 19/12/2026 | Data quality labels: USDA "Verified", Open Food Facts "Community entered", your foods "Entered by you". Every food shows its source and a link | Open Food Facts is crowd-sourced, so calling it verified would mislead | Marking all database foods verified | §7 |
+| 19/12/2026 | Missing nutrients stay null and show as "Not listed". OFF energy is converted from kJ only when kcal isn't given. Products with impossible per-100 g values are dropped | Never fabricate nutrition data | Filling gaps with 0 | §7 |
+| 19/12/2026 | Custom foods and label entries are stored per 100 g/ml; values typed per serving are scaled. Impossible results (more than 100 g per 100 g, over 950 kcal, sugar above carbohydrates) are refused | Catches unit and serving mistakes | Accepting anything | §7 |
+| 19/12/2026 | Removing a custom food archives it; diary entries keep their own copy of the values | Preserves history | Hard delete | §7 |
+| 19/12/2026 | API tests use made-up fixtures in each API's shape (`tests/fixtures/food`); E2E tests seed the search cache, so tests never call the real APIs | Deterministic tests that don't use the free quotas; the container can't reach the APIs | Live API tests | §31 |
 
 ## Progress notes
 ### 15/12/2026
@@ -71,3 +79,8 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - CI found two sign-in timing bugs on slower machines (see TODO.md Bugs); both fixed and CI is green on PR #1.
 - Phase 2 started after the owner's go-ahead. Step 1: BMR/TDEE calculator, suggested calorie and macro targets, manual overrides, safety warnings and dated target history on the Goals & Calculators page. 20 new unit tests and 2 new Playwright tests (run on iPhone and desktop).
 - Phase 2 step 2: goals for fitness goal, target weight and body fat, daily steps, weekly cardio and workouts, and custom milestones, with start and target dates, progress, pause, resume, complete, cancel and history. New migration `20261216000100_goal_changes`. 12 new unit tests, 4 database tests and 2 Playwright tests.
+
+### 19/12/2026
+- PR #2 and #3 merged. #3 merged into the step 1 branch instead of `main`, so PR #4 brings the same goals commit into `main`. From now on, PRs target `main` directly.
+- Owner supplied the Open Food Facts contact email and USDA key. They're kept in environment variables only.
+- Phase 2 step 3: food search (Open Food Facts and USDA, Australian products first, cached, rate limited), food details with sources and "Not listed" for missing values, custom foods, nutrition label entry, editing, removing and favourites. 18 new unit tests and 2 Playwright tests (run on iPhone and desktop).
