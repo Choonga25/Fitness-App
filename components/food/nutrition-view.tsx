@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { FOOD_COLUMNS, toFoodRow, type FoodRow } from "@/lib/food/types";
+import { DiaryView } from "@/components/diary/diary-view";
 import { CustomFoodDialog, type CustomFoodMode } from "./custom-food-dialog";
 import { FoodDetailDialog } from "./food-detail-dialog";
 import { FoodResultRow } from "./food-result-row";
@@ -21,8 +22,30 @@ interface SearchState {
   notices: string[];
 }
 
-/** Food database: search, your own foods and favourites (§7). The food diary arrives in the next step. */
+/** The nutrition page: the daily diary, and the food database with your own foods (§7). */
 export function NutritionView() {
+  return (
+    <Tabs defaultValue="diary" className="gap-5">
+      <TabsList className="h-11 w-full sm:w-auto">
+        <TabsTrigger value="diary" className="px-6">
+          Diary
+        </TabsTrigger>
+        <TabsTrigger value="foods" className="px-6">
+          Foods
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="diary">
+        <DiaryView />
+      </TabsContent>
+      <TabsContent value="foods">
+        <FoodLibrary />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+/** Food database: search, your own foods and favourites (§7). */
+function FoodLibrary() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchState | null>(null);
   const [searching, startSearch] = useTransition();
@@ -85,16 +108,6 @@ export function NutritionView() {
 
   return (
     <div className="space-y-5">
-      <Card className="shadow-soft">
-        <CardHeader>
-          <CardTitle>Food diary</CardTitle>
-          <CardDescription>
-            Logging meals arrives in the next update. For now you can search the food databases and build up your own
-            foods and favourites.
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
       <Tabs defaultValue="search" className="gap-5">
         <TabsList className="h-11 w-full sm:w-auto">
           <TabsTrigger value="search" className="px-4">
