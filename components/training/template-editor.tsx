@@ -450,7 +450,7 @@ function EditorBody({
   );
 }
 
-function ExercisePicker({
+export function ExercisePicker({
   title,
   suggestions,
   library,

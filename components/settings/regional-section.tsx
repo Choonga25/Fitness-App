@@ -3,7 +3,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { usePreferences } from "@/components/providers/preferences-provider";
-import { timezoneOptions, type Preferences } from "@/lib/preferences/types";
+import { timezoneOptions, weightStepOptions, type Preferences } from "@/lib/preferences/types";
 import { NativeSelect, SettingRow } from "./field";
 
 /** Australian defaults that can be changed (§4). */
@@ -12,7 +12,9 @@ export function RegionalSection() {
   const set =
     <K extends keyof Preferences>(key: K) =>
     (value: string) =>
-      update({ [key]: (key === "week_starts_on" ? Number(value) : value) as Preferences[K] });
+      update({
+        [key]: (key === "week_starts_on" || key === "weight_step_kg" ? Number(value) : value) as Preferences[K],
+      });
 
   return (
     <Card id="regional" className="shadow-soft scroll-mt-24">
@@ -65,6 +67,19 @@ export function RegionalSection() {
               { value: "kg", label: "Kilograms (kg)" },
               { value: "lb", label: "Pounds (lb)" },
             ]}
+          />
+        </SettingRow>
+        <SettingRow
+          id="weight_step_kg"
+          label="Quick weight buttons"
+          help="How much the + and − buttons change a set's weight during a workout."
+        >
+          <NativeSelect
+            id="weight_step_kg"
+            value={String(p.weight_step_kg)}
+            onChange={set("weight_step_kg")}
+            disabled={!loaded}
+            options={weightStepOptions(p.weight_unit, p.weight_step_kg)}
           />
         </SettingRow>
         <SettingRow id="length_unit" label="Body measurements">
