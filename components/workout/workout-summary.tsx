@@ -3,8 +3,38 @@
 import { usePreferences } from "@/components/providers/preferences-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatWeight } from "@/lib/domain/units";
+import { Trophy } from "lucide-react";
+import type { TrackingType } from "@/lib/domain/exercises";
+import { recordLabels, type RecordType } from "@/lib/domain/records";
+import { formatWeight, type WeightUnit } from "@/lib/domain/units";
 import { formatDuration, summarise, type WorkoutDraft } from "@/lib/domain/workout";
+
+export interface SummaryRecord {
+  exercise: string;
+  type: RecordType;
+  value: number;
+  tracking: TrackingType;
+}
+
+/** A record value in the owner's units: weight, reps, time, or an estimate for the 1-rep max. */
+export function formatRecord(
+  type: RecordType,
+  value: number,
+  _tracking: TrackingType,
+  unit: WeightUnit,
+  locale: string,
+): string {
+  switch (type) {
+    case "max_reps":
+      return `${value} reps`;
+    case "longest_duration":
+      return formatDuration(value);
+    case "best_e1rm":
+      return `${formatWeight(value, unit, locale)} (estimate)`;
+    default:
+      return formatWeight(value, unit, locale);
+  }
+}
 
 /**
  * What a finished workout did (§14): exercises, sets, reps, load volume and
@@ -14,10 +44,13 @@ import { formatDuration, summarise, type WorkoutDraft } from "@/lib/domain/worko
 export function WorkoutSummaryView({
   draft,
   end,
+  records,
   onDone,
 }: {
   draft: Pick<WorkoutDraft, "name" | "exercises" | "started_at">;
   end: Date;
+  /** New personal records that beat an earlier best. */
+  records: SummaryRecord[];
   onDone: () => void;
 }) {
   const { preferences: p } = usePreferences();
@@ -46,6 +79,25 @@ export function WorkoutSummaryView({
           </Card>
         ))}
       </dl>
+      {records.length > 0 && (
+        <Card className="border-training/40 shadow-soft" data-testid="summary-records">
+          <CardHeader>
+            <CardTitle role="heading" aria-level={2} className="flex items-center gap-2 text-base">
+              <Trophy className="size-4 text-training" aria-hidden /> Personal records
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-1 text-sm">
+              {records.map((r) => (
+                <li key={`${r.exercise}-${r.type}`}>
+                  <span className="font-medium">{r.exercise}</span>: {recordLabels[r.type]},{" "}
+                  {formatRecord(r.type, r.value, r.tracking, p.weight_unit, p.locale)}
+                </li>
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
       <Card className="shadow-soft">
         <CardHeader>
           <CardTitle role="heading" aria-level={2} className="text-base">
@@ -78,8 +130,8 @@ export function WorkoutSummaryView({
             </tbody>
           </table>
           <p className="mt-3 text-xs text-muted-foreground">
-            Volume is weight × reps for working and drop sets, using the added weight for weighted bodyweight exercises. Bodyweight, assisted and timed exercises count as reps or
-            time.
+            Volume is weight × reps for working and drop sets, using the added weight for weighted bodyweight exercises.
+            Bodyweight, assisted and timed exercises count as reps or time.
           </p>
         </CardContent>
       </Card>

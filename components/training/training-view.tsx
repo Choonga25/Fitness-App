@@ -80,6 +80,15 @@ export function TrainingView() {
       exercises: new Map<string, ExerciseRow>(library.exercises.map((e) => [e.id, e])),
       template,
       programmeId: active?.id ?? null,
+      // A planned workout follows its programme's rest timer unless the workout sets its own (or N/A).
+      restTimer:
+        template && active
+          ? {
+              enabled: template.rest_timer_enabled ?? active.rest_timer_enabled,
+              working_seconds: active.default_rest_seconds,
+              warmup_seconds: active.warmup_rest_seconds,
+            }
+          : undefined,
     });
     if (await beginWorkout(draft)) router.push("/training/workout");
     else {

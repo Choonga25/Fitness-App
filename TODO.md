@@ -14,7 +14,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Exercise library with search, filters, custom exercises, editable built-ins and original SVG muscle diagrams (§13)
 - [x] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
 - [x] Live workout logging with drafts saved on the device and resume (§14)
-- [ ] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
+- [x] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
 - [ ] Progressive overload charts and weekly training analytics (§15)
 
 ## Questions for later phases
@@ -39,7 +39,7 @@ Carried into later phases from Phase 1:
 - [x] Rate limiting for food search (§27). Still needed for exports (Phase 7). Sign-in relies on Supabase Auth's built-in rate limits.
 - [x] Dashboard "Today's workout" card reads the weekly plan and whether it's done (§6, Phase 3 step 3)
 - [ ] Workout history list, and editing a finished workout (§14, Phase 3 step 5)
-- [ ] Rest duration is recorded by the rest timer (§14, Phase 3 step 4)
+- [x] Rest duration is recorded by the rest timer (§14, Phase 3 step 4)
 - [ ] Free-tier usage warnings (§29, Phase 8)
 - [ ] Accessibility audit with automated axe checks (§31, Phase 9)
 

@@ -11,6 +11,7 @@ import {
   splitTypes,
   templateInputSchema,
 } from "@/lib/domain/programmes";
+import { recordTypes } from "@/lib/domain/records";
 import { workoutDraftSchema } from "@/lib/domain/workout";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -278,4 +279,27 @@ export async function discardWorkout(id: string): Promise<TrainingResult> {
     .eq("status", "in_progress");
   if (error) return fail("Couldn't discard the workout. Try again.");
   return { ok: true, id };
+}
+
+const recordSchema = z.object({
+  exercise_id: z.uuid(),
+  workout_set_id: z.uuid(),
+  record_type: z.enum(recordTypes),
+  value: z.number().min(0).max(100000),
+  reps: z.number().int().min(0).max(1000).nullable(),
+  weight_kg: z.number().min(0).max(1000).nullable(),
+  achieved_at: z.string(),
+});
+
+/** Stores the personal records a finished workout set (§14). */
+export async function savePersonalRecords(raw: unknown): Promise<TrainingResult> {
+  const parsed = z.array(recordSchema).max(500).safeParse(raw);
+  if (!parsed.success) return fail("Couldn't save the personal records.");
+  if (parsed.data.length === 0) return { ok: true, id: "" };
+  const { supabase } = await signedIn();
+  const { error } = await supabase
+    .from("personal_records")
+    .upsert(parsed.data, { onConflict: "workout_set_id,record_type" });
+  if (error) return fail("Couldn't save the personal records.");
+  return { ok: true, id: "" };
 }

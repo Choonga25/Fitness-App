@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, ChevronDown, Cloud, CloudOff, Minus, Plus, Trash2 } from "lucide-react";
+import { Check, CheckCircle2, ChevronDown, Cloud, CloudOff, Minus, Plus, Timer, Trash2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { useExerciseData } from "@/components/exercises/use-exercise-data";
 import { usePreferences } from "@/components/providers/preferences-provider";
@@ -18,6 +18,8 @@ import { libraryExercises } from "@/lib/domain/exercises";
 import type { SetType } from "@/lib/domain/programmes";
 import { formatWeight, kgToLb, lbToKg, round, type WeightUnit } from "@/lib/domain/units";
 import {
+  completeSet,
+  defaultRestTimer,
   draftExercise,
   emptySet,
   exerciseIsComplete,
@@ -32,8 +34,11 @@ import {
   type PreviousSet,
   type WorkoutDraft,
 } from "@/lib/domain/workout";
-import { usePreviousSets, useWorkout, type SyncState } from "./use-workout";
-import { WorkoutSummaryView } from "./workout-summary";
+import { savePersonalRecords } from "@/app/(app)/training/actions";
+import { recordLabels, recordsBeatenBySet, workoutRecords, type Bests } from "@/lib/domain/records";
+import { weightStepOptions } from "@/lib/preferences/types";
+import { useBests, usePreviousSets, useWorkout, type SyncState } from "./use-workout";
+import { formatRecord, WorkoutSummaryView, type SummaryRecord } from "./workout-summary";
 
 type Field = (typeof trackingFields)[keyof typeof trackingFields][number];
 
@@ -88,7 +93,7 @@ function describePrevious(p: PreviousSet | null, fields: Field[], unit: WeightUn
 export function WorkoutLogger() {
   const { loading, draft, sync, update, finish, discard } = useWorkout();
   const { data: library } = useExerciseData();
-  const [finished, setFinished] = useState<{ draft: WorkoutDraft; end: Date } | null>(null);
+  const [finished, setFinished] = useState<{ draft: WorkoutDraft; end: Date; records: SummaryRecord[] } | null>(null);
   const router = useRouter();
 
   if (finished)
@@ -96,6 +101,7 @@ export function WorkoutLogger() {
       <WorkoutSummaryView
         draft={finished.draft}
         end={finished.end}
+        records={finished.records}
         onDone={() => {
           setFinished(null);
           router.push("/training");
@@ -124,11 +130,43 @@ export function WorkoutLogger() {
       sync={sync}
       update={update}
       library={library?.exercises ?? null}
-      onFinish={async () => {
+      onFinish={async (bests) => {
         const end = new Date();
         const res = await finish(end);
-        if (!res.ok) toast.error(res.error);
-        else setFinished({ draft: res.draft, end });
+        if (!res.ok) {
+          toast.error(res.error);
+          return;
+        }
+        const records = res.draft.exercises.flatMap((ex) =>
+          workoutRecords(ex.sets, ex.tracking_type, bests.get(ex.exercise_id) ?? {}).map((r) => ({
+            ...r,
+            exercise: ex,
+          })),
+        );
+        const saved = await savePersonalRecords(
+          records.map((r) => ({
+            exercise_id: r.exercise.exercise_id,
+            workout_set_id: r.set_id,
+            record_type: r.type,
+            value: r.value,
+            reps: r.reps,
+            weight_kg: r.weight_kg,
+            achieved_at: r.exercise.sets.find((x) => x.id === r.set_id)?.completed_at ?? end.toISOString(),
+          })),
+        ).catch(() => ({ ok: false as const, error: "" }));
+        if (!saved.ok) toast.error("The workout is saved, but its personal records couldn't be saved.");
+        setFinished({
+          draft: res.draft,
+          end,
+          records: records
+            .filter((r) => r.beatPrevious)
+            .map((r) => ({
+              exercise: r.exercise.exercise_name,
+              type: r.type,
+              value: r.value,
+              tracking: r.exercise.tracking_type,
+            })),
+        });
       }}
       onDiscard={async () => {
         await discard();
@@ -150,7 +188,7 @@ function LoggerBody({
   sync: SyncState;
   update: (change: (d: WorkoutDraft) => WorkoutDraft) => void;
   library: Parameters<typeof libraryExercises>[0] | null;
-  onFinish: () => Promise<void>;
+  onFinish: (bests: Map<string, Bests>) => Promise<void>;
   onDiscard: () => Promise<void>;
 }) {
   const { preferences: p } = usePreferences();
@@ -160,6 +198,7 @@ function LoggerBody({
     draft.exercises.map((e) => e.exercise_id),
     draft.id,
   );
+  const bests = useBests(draft.exercises.map((e) => e.exercise_id));
   const [picking, setPicking] = useState(false);
   const [confirm, setConfirm] = useState<"finish" | "discard" | null>(null);
   const [pending, startTransition] = useTransition();
@@ -173,7 +212,7 @@ function LoggerBody({
 
   return (
     <div className="space-y-4 pb-8">
-      <div className="sticky top-0 z-10 -mx-4 border-b bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 -mx-4 border-b md:top-0 bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border">
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-lg font-semibold">{draft.name}</h1>
@@ -192,6 +231,7 @@ function LoggerBody({
             Finish
           </Button>
         </div>
+        <RestBar draft={draft} update={update} />
       </div>
 
       {draft.exercises.length === 0 && (
@@ -206,6 +246,9 @@ function LoggerBody({
           unit={unit}
           locale={p.locale}
           onChange={(change) => editExercise(ex.id, change)}
+          bests={bests.get(ex.exercise_id) ?? {}}
+          step={p.weight_step_kg}
+          onComplete={(set) => update((d) => completeSet(d, ex.id, set, new Date()))}
           onRemove={() => update((d) => ({ ...d, exercises: d.exercises.filter((e) => e.id !== ex.id) }))}
         />
       ))}
@@ -219,6 +262,8 @@ function LoggerBody({
       >
         <Plus aria-hidden /> Add exercise
       </Button>
+
+      <WorkoutSettings draft={draft} update={update} />
 
       <div className="space-y-1.5">
         <label htmlFor="workout-notes" className="text-sm font-medium">
@@ -278,7 +323,7 @@ function LoggerBody({
                 type="button"
                 className="h-11 rounded-xl"
                 disabled={pending || doneSets === 0}
-                onClick={() => startTransition(onFinish)}
+                onClick={() => startTransition(() => onFinish(bests))}
               >
                 Save and finish
               </Button>
@@ -311,6 +356,145 @@ function LoggerBody({
   );
 }
 
+/** The running rest: a countdown with −15 s, +15 s and Skip, that says when rest is over. */
+function RestBar({
+  draft,
+  update,
+}: {
+  draft: WorkoutDraft;
+  update: (change: (d: WorkoutDraft) => WorkoutDraft) => void;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  const until = draft.rest_until ? new Date(draft.rest_until).getTime() : null;
+  const left = until === null ? null : Math.ceil((until - now) / 1000);
+  const announced = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (until === null || !draft.rest_until) return;
+    const key = draft.rest_until;
+    const t = setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (current >= until) clearInterval(t);
+      // Only announce a rest that ended just now, not one that ended while the page was closed.
+      if (current >= until && current - until < 5000 && announced.current !== key) {
+        announced.current = key;
+        toast("Rest over. Time for the next set.", { icon: <Timer className="size-4" aria-hidden /> });
+        if ("vibrate" in navigator) navigator.vibrate?.([200, 100, 200]);
+      }
+    }, 250);
+    return () => clearInterval(t);
+  }, [until, draft.rest_until]);
+
+  if (left === null || left <= 0) return null;
+  const shift = (seconds: number) =>
+    update((d) => {
+      if (!d.rest_until) return d;
+      const next = new Date(d.rest_until).getTime() + seconds * 1000;
+      return next <= Date.now()
+        ? { ...d, rest_until: null, rest_total: null }
+        : { ...d, rest_until: new Date(next).toISOString(), rest_total: Math.max(0, (d.rest_total ?? 0) + seconds) };
+    });
+  const total = draft.rest_total ?? left;
+  return (
+    <div className="mt-3 space-y-2" role="timer" aria-label="Rest countdown" data-testid="rest-timer">
+      <div className="flex items-center gap-2">
+        <Timer className="size-4 text-training" aria-hidden />
+        <span className="text-sm">Rest</span>
+        <span className="text-lg font-semibold tabular-nums" data-testid="rest-left">
+          {formatDuration(left)}
+        </span>
+        <div className="ml-auto flex gap-1">
+          <Button type="button" variant="outline" className="h-11 rounded-xl px-3" onClick={() => shift(-15)}>
+            −15s
+          </Button>
+          <Button type="button" variant="outline" className="h-11 rounded-xl px-3" onClick={() => shift(15)}>
+            +15s
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-11 rounded-xl px-3"
+            onClick={() => update((d) => ({ ...d, rest_until: null, rest_total: null }))}
+          >
+            Skip
+          </Button>
+        </div>
+      </div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+        <div
+          className="h-full rounded-full bg-training transition-[width] duration-200"
+          style={{ width: `${Math.min(100, Math.max(0, (left / Math.max(1, total)) * 100))}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+const restChoices = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+
+/** Rest timer (on with a time, or N/A) and quick weight step, changeable mid-workout (owner's Phase 3 answer). */
+function WorkoutSettings({
+  draft,
+  update,
+}: {
+  draft: WorkoutDraft;
+  update: (change: (d: WorkoutDraft) => WorkoutDraft) => void;
+}) {
+  const { preferences: p, update: savePreference } = usePreferences();
+  const timer = draft.rest_timer ?? defaultRestTimer;
+  const value = timer.enabled ? String(timer.working_seconds) : "off";
+  const options = [
+    { value: "off", label: "N/A, no rest timer" },
+    ...[...new Set([...restChoices, timer.working_seconds])]
+      .sort((a, b) => a - b)
+      .map((sec) => ({ value: String(sec), label: `${formatDuration(sec)} between sets` })),
+  ];
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <label className="space-y-1.5 text-sm font-medium">
+        <span className="block">Rest timer</span>
+        <select
+          value={value}
+          onChange={(e) => {
+            const v = e.target.value;
+            update((d) => ({
+              ...d,
+              rest_timer:
+                v === "off" ? { ...timer, enabled: false } : { ...timer, enabled: true, working_seconds: Number(v) },
+              ...(v === "off" ? { rest_until: null, rest_total: null } : {}),
+            }));
+          }}
+          className="h-11 w-full rounded-xl border bg-card px-3 text-base font-normal shadow-xs"
+        >
+          {options.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <span className="block text-xs font-normal text-muted-foreground">
+          Warm-ups rest {formatDuration(timer.warmup_seconds)}. Exercises with their own rest in the programme keep it.
+        </span>
+      </label>
+      <label className="space-y-1.5 text-sm font-medium">
+        <span className="block">Quick weight buttons</span>
+        <select
+          value={String(p.weight_step_kg)}
+          onChange={(e) => void savePreference({ weight_step_kg: Number(e.target.value) })}
+          className="h-11 w-full rounded-xl border bg-card px-3 text-base font-normal shadow-xs"
+        >
+          {weightStepOptions(p.weight_unit, p.weight_step_kg).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+}
+
 function SyncBadge({ sync }: { sync: SyncState }) {
   if (sync === "saved")
     return (
@@ -339,6 +523,9 @@ function ExerciseCard({
   locale,
   onChange,
   onRemove,
+  bests,
+  step,
+  onComplete,
 }: {
   exercise: DraftExercise;
   previous: PreviousSet[];
@@ -346,13 +533,16 @@ function ExerciseCard({
   locale: string;
   onChange: (change: (e: DraftExercise) => DraftExercise) => void;
   onRemove: () => void;
+  bests: Bests;
+  step: number;
+  onComplete: (set: DraftSet) => void;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const fields = trackingFields[exercise.tracking_type];
   const matched = matchPrevious(exercise.sets, previous);
   const complete = exerciseIsComplete(exercise);
   const currentIndex = exercise.sets.findIndex((s) => !s.is_completed);
-  const step = unit === "lb" ? lbToKg(5) : 2.5;
+  const stepText = String(unit === "lb" ? round(kgToLb(step), 1) : step);
 
   const setSet = (id: string, change: (s: DraftSet) => DraftSet) =>
     onChange((e) => ({ ...e, sets: e.sets.map((s) => (s.id === id ? change(s) : s)) }));
@@ -364,7 +554,14 @@ function ExerciseCard({
       toast.error(fields.includes("reps") ? "Enter the reps first." : "Enter the time first.");
       return;
     }
-    setSet(set.id, () => ({ ...filled, is_completed: true, completed_at: new Date().toISOString() }));
+    onComplete(filled);
+    for (const r of recordsBeatenBySet({ ...filled, is_completed: true }, exercise.tracking_type, bests, exercise.sets))
+      toast.success(
+        `New personal record: ${recordLabels[r.type]}, ${formatRecord(r.type, r.value, exercise.tracking_type, unit, locale)}`,
+        {
+          icon: <Trophy className="size-4" aria-hidden />,
+        },
+      );
   };
 
   const display = (f: Field, v: number | null) =>
@@ -494,7 +691,7 @@ function ExerciseCard({
                         <StepButtons
                           key={f}
                           label={`${fieldName(f, unit)} for ${name}`}
-                          stepText={unit === "lb" ? "5" : "2.5"}
+                          stepText={stepText}
                           onStep={(dir) =>
                             setSet(set.id, (s) => ({ ...s, [f]: stepWeight(s[f] ?? prev?.[f] ?? null, dir * step) }))
                           }
