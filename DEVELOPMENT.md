@@ -3,7 +3,8 @@
 Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The full proposal is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Current status
-- Phase: 1, foundation. Built and tested on branch `phase-1-foundation`, in review.
+- Phase: 2, dashboard and nutrition. Phase 1 merged (PR #1). Phase 2 plan approved 15/12/2026 and built in 7 steps, one pull request each: 1 calculator and targets, 2 goals, 3 food database, 4 food diary, 5 barcode scanning, 6 dashboard, 7 nutrition history.
+- Phase 2 step 1 (calculator and dated targets) is on branch `phase-2-calculator`.
 - Last updated: 15/12/2026
 
 ## Roadmap
@@ -13,7 +14,7 @@ Phases follow spec §32. Each phase ends with its tests passing (§31) and a dem
 | --- | --- | --- | --- |
 | 0 | Spec review, architecture, schema, roadmap, questions | §1 | Done |
 | 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | In review |
-| 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | Not started |
+| 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | In progress |
 | 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | Not started |
 | 4 | Cardio, steps, body measurements, weight history, private progress photos | §16, §17, §19, §20 | Not started |
 | 5 | 50+ starter recipes, optimisation engine, daily/weekly/prep plans, shopping lists, grocery cost estimates | §9–11 | Not started |
@@ -44,6 +45,13 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 15/12/2026 | Next.js 16 Cache Components and Partial Prefetching left on (framework default); signed-in pages are static shells with client data loading | Fast loads and works well with the offline-first plan | Fully dynamic server rendering | §30 |
 | 15/12/2026 | Service worker deferred to Phase 8; Phase 1 ships the manifest and icons so the app can already be added to the iPhone home screen | A caching service worker before offline sync risks serving stale private data | Adding Serwist now | §3, §28 |
 | 15/12/2026 | shadcn/ui components copied from the shadcn GitHub repository (`components/ui`) | The shadcn registry host isn't reachable from the build environment; the source is identical | shadcn CLI | §2 |
+| 15/12/2026 | BMR: Mifflin-St Jeor by default; Katch-McArdle only when chosen and a body fat estimate is given. TDEE = BMR × activity multiplier (1.2, 1.375, 1.55, 1.725, 1.9). Calories rounded to 10 | Spec default; these are the standard, widely used activity multipliers | Cunningham, training-day-based multipliers | §8 |
+| 15/12/2026 | Goal defaults: fat loss −20%, maintenance 0, muscle gain +10%, recomposition −5% of maintenance; adjustable from −35% to +25% | Moderate starting points that avoid extreme restriction | Fixed kcal offsets | §8 |
+| 15/12/2026 | Macro defaults: protein 2.0 g/kg, fat 25% of calories but never under 0.6 g/kg, carbohydrates the remainder. Macros follow a hand-set calorie target | Common bodybuilding guidance; owner can change all of it | Percentage splits for all three | §8 |
+| 15/12/2026 | Safety flags warn and never block: below BMR, below 1,500 kcal (male) / 1,200 kcal (female), loss faster than 1% of body weight a week, surplus over 20% of TDEE, macros over the calorie target, fat under 0.6 g/kg. Flags are saved with each target | Spec asks to flag rather than encourage extreme restriction | Blocking the save | §8 |
+| 15/12/2026 | Targets are dated rows in `nutrition_targets`; saving again for the same start date replaces that day only, earlier dates are never changed, and only upcoming targets can be removed. Values changed by hand are saved in `manual_overrides` | Dated history without rewriting the past | Versioned single row | §8, §25 |
+| 15/12/2026 | Saving targets recalculates everything on the server and never logs a body weight or changes targets automatically | Browser values aren't trusted; spec forbids automatic changes | Client-side save | §8 |
+| 15/12/2026 | Energy constants: 7,700 kcal per kg of body weight change, used only for the labelled weekly projection | Standard rough estimate | Dynamic models (Hall) | §8 |
 
 ## Progress notes
 ### 15/12/2026
@@ -57,3 +65,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Tests: 42 unit tests, 16 database security tests (RLS on every table, isolation between two users, storage privacy, 2FA enforcement, account deletion cascade), 24 Playwright tests across iPhone and desktop layouts. All pass locally. CI workflow runs them on every pull request.
 - Wrote docs/SETUP.md for the owner's Supabase and Vercel setup on Windows without Docker.
 - CI found two sign-in timing bugs on slower machines (see TODO.md Bugs); both fixed and CI is green on PR #1.
+- Phase 2 started after the owner's go-ahead. Step 1: BMR/TDEE calculator, suggested calorie and macro targets, manual overrides, safety warnings and dated target history on the Goals & Calculators page. 20 new unit tests and 2 new Playwright tests (run on iPhone and desktop).
