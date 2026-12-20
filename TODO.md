@@ -15,7 +15,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
 - [x] Live workout logging with drafts saved on the device and resume (§14)
 - [x] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
-- [ ] Progressive overload charts and weekly training analytics (§15)
+- [x] Progressive overload charts and weekly training analytics (§15)
 
 ## Questions for later phases
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
@@ -38,7 +38,8 @@ Carried into later phases from Phase 1:
 - [ ] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
 - [x] Rate limiting for food search (§27). Still needed for exports (Phase 7). Sign-in relies on Supabase Auth's built-in rate limits.
 - [x] Dashboard "Today's workout" card reads the weekly plan and whether it's done (§6, Phase 3 step 3)
-- [ ] Workout history list, and editing a finished workout (§14, Phase 3 step 5)
+- [x] Workout history list with summaries and removal (§14, Phase 3 step 5)
+- [ ] Editing a finished workout's sets after it's saved (§14). Not built in Phase 3: a finished workout can be viewed or removed, not changed. Needs records recalculated on edit
 - [x] Rest duration is recorded by the rest timer (§14, Phase 3 step 4)
 - [ ] Free-tier usage warnings (§29, Phase 8)
 - [ ] Accessibility audit with automated axe checks (§31, Phase 9)

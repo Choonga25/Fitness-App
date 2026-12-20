@@ -43,8 +43,11 @@ import { moveDay, splitLabels, splitTypes, weekPlan, type PlanDay, type SplitTyp
 import { beginWorkout, findUnfinishedWorkout } from "@/components/workout/use-workout";
 import type { ExerciseRow } from "@/lib/domain/exercises";
 import { startDraft, type WorkoutDraft } from "@/lib/domain/workout";
+import { ExerciseProgress } from "./exercise-progress";
 import { TemplateEditor } from "./template-editor";
 import { useProgrammes, useScheduledWeek, type Programme, type Template } from "./use-training-data";
+import { WeeklySummaryCard } from "./weekly-summary";
+import { WorkoutHistory } from "./workout-history";
 
 const weekdayNames = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const dayName = (date: IsoDate) => weekdayNames[isoWeekday(date) - 1];
@@ -53,11 +56,13 @@ const dayName = (date: IsoDate) => weekdayNames[isoWeekday(date) - 1];
 export function TrainingView() {
   const { programmes, reload } = useProgrammes();
   const { data: library } = useExerciseData();
-  const { preferences: p } = usePreferences();
+  const { preferences: p, loaded } = usePreferences();
   const router = useRouter();
   const [tab, setTab] = useState("week");
   const [unfinished, setUnfinished] = useState<WorkoutDraft | null>(null);
   const [starting, setStarting] = useState(false);
+  // Bumped when a finished workout is removed, so the week and progress views reload.
+  const [historyVersion, setHistoryVersion] = useState(0);
 
   useEffect(() => {
     findUnfinishedWorkout().then(setUnfinished, () => setUnfinished(null));
@@ -134,16 +139,26 @@ export function TrainingView() {
       )}
       <Tabs value={tab} onValueChange={setTab} className="gap-5">
         <TabsList className="h-11 w-full sm:w-auto">
-          <TabsTrigger value="week" className="px-6">
+          <TabsTrigger value="week" className="px-3 sm:px-6">
             This week
           </TabsTrigger>
-          <TabsTrigger value="programmes" className="px-6">
+          <TabsTrigger value="programmes" className="px-3 sm:px-6">
             Programmes
+          </TabsTrigger>
+          <TabsTrigger value="history" className="px-3 sm:px-6">
+            History
+          </TabsTrigger>
+          <TabsTrigger value="progress" className="px-3 sm:px-6">
+            Progress
           </TabsTrigger>
         </TabsList>
         <TabsContent value="week">
           {active ? (
-            <WeekPlanner programme={active} onStart={unfinished || starting ? null : start} />
+            <WeekPlanner
+              programme={active}
+              onStart={unfinished || starting ? null : start}
+              historyVersion={historyVersion}
+            />
           ) : (
             <Card className="shadow-soft">
               <CardContent className="space-y-3 pt-6">
@@ -158,9 +173,24 @@ export function TrainingView() {
               </CardContent>
             </Card>
           )}
+          {!active && loaded && (
+            <div className="mt-4">
+              <WeeklySummaryCard
+                dates={weekDates(todayIn(p.timezone), p.week_starts_on)}
+                plannedDates={[]}
+                version={historyVersion}
+              />
+            </div>
+          )}
         </TabsContent>
         <TabsContent value="programmes">
           <ProgrammesPanel programmes={programmes} exercises={library.exercises} reload={reload} />
+        </TabsContent>
+        <TabsContent value="history">
+          <WorkoutHistory onChanged={() => setHistoryVersion((v) => v + 1)} />
+        </TabsContent>
+        <TabsContent value="progress">
+          <ExerciseProgress version={historyVersion} />
         </TabsContent>
       </Tabs>
     </div>
@@ -170,8 +200,10 @@ export function TrainingView() {
 function WeekPlanner({
   programme,
   onStart,
+  historyVersion,
 }: {
   programme: Programme;
+  historyVersion: number;
   /** null while a workout is already in progress or starting. */
   onStart: ((template: Template) => void) | null;
 }) {
@@ -184,7 +216,7 @@ function WeekPlanner({
     () => (today ? weekDates(addDays(today, offset * 7), p.week_starts_on) : null),
     [today, offset, p.week_starts_on],
   );
-  const scheduled = useScheduledWeek(dates, version);
+  const scheduled = useScheduledWeek(dates, version + historyVersion);
 
   if (!dates || !scheduled) return <Skeleton className="h-80 rounded-2xl" aria-label="Loading this week" />;
   const plan = weekPlan(dates, programme.pattern, scheduled);
@@ -276,6 +308,11 @@ function WeekPlanner({
           );
         })}
       </ul>
+      <WeeklySummaryCard
+        dates={dates}
+        plannedDates={plan.filter((d) => d.templateId && !d.rest).map((d) => d.date)}
+        version={historyVersion}
+      />
       <DayDialog
         day={editing}
         plan={plan}
