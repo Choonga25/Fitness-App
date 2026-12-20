@@ -5,8 +5,8 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 ## Current status
 - Phase: 3, training. Phases 1 and 2 merged (Phase 2 = PRs #2 to #9, all merged 19/12/2026). Phase 3 plan approved by the owner 19/12/2026 (Claude Doc "GetJacked Phase 3 plan") and built in 5 steps, one pull request each: 1 exercise library and muscle diagrams, 2 programmes and weekly planner, 3 live workout logging, 4 rest timer and personal records, 5 progressive overload and weekly analytics.
 - Owner's Phase 3 answers: split presets offer suggested exercises or empty days, and suggested exercises can be changed by hand or swapped for an app-suggested alternative; rest timer and weight steps are adjustable, and the rest timer can be set to N/A per programme or workout.
-- Phase 3 steps 1 and 2 merged (PRs #10 and #11). Step 3 (live workout logging) is PR #12. Step 4 (rest timer and personal records) is on branch `phase-3-rest-timer-records`, built on step 3.
-- Last updated: 19/12/2026
+- Phase 3 steps 1 and 2 merged (PRs #10 and #11). Step 3 (live workout logging) is PR #12. Step 4 (rest timer and personal records) is PR #13, built on step 3. Step 5 (progressive overload, workout history and weekly summary) is on branch `phase-3-progress-analytics`, built on step 4. With step 5 every Phase 3 step is built.
+- Last updated: 20/12/2026
 
 ## Roadmap
 Phases follow spec §32. Each phase ends with its tests passing (§31) and a demo to the owner before the next one starts.
@@ -106,6 +106,10 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 19/12/2026 | Quick weight step is a preference (`user_preferences.weight_step_kg`, default 2.5 kg, choices in kg or lb), set in Settings or during a workout | Owner asked for adjustable weight steps | Fixed 2.5 kg | §4, §14 |
 | 19/12/2026 | Personal records by tracking type: heaviest weight, best estimated 1-rep max (Epley, up to 12 reps, shown as an estimate), best set volume, most reps, least assistance, longest time. Warm-ups never count. A record is announced only when it beats an earlier record; the first time an exercise is logged its bests are stored quietly | Avoids a flood of "records" on day one; estimates are labelled as estimates | Announcing first-time bests | §14, §15 |
 | 19/12/2026 | Records are saved after the workout is saved, one row per set and type (`personal_records_set_type_uidx`), so saving again doesn't add copies | Idempotent and simple; history can be rebuilt from sets if needed | Database trigger | §14, §26 |
+| 20/12/2026 | Progress charts one exercise at a time and only sessions logged with the same tracking type; completed working and drop sets only. Measures per type: estimated 1-rep max (labelled an estimate), top set weight, most reps, volume, total reps, least assistance, longest set | §15 says not to combine incompatible variations; warm-ups would distort bests | Combining variations; one chart for all | §15 |
+| 20/12/2026 | Trend text states facts only: first to latest change over the period, the best and how many sessions ago. A plateau is 4 or more sessions without a new best (needs at least 5 sessions) and is described, not acted on | The app must not prescribe training; a stated rule is easy to check | Suggested weight increases | §15 |
+| 20/12/2026 | Week summary: workouts, working sets, training days, time, sets per muscle (a set counts once for primary muscles and half for secondary) and planned workouts done. Records listed are only ones that beat an earlier record, best per exercise and type | Common way to count weekly sets; matches the announcements during a workout | Primary muscles only | §15 |
+| 20/12/2026 | Removing a finished workout soft-deletes it, deletes the personal records its sets set, and puts the planned day it completed back to planned | History and records stay consistent; nothing is erased outright | Hard delete; keeping records of removed workouts | §14 |
 
 ## Progress notes
 ### 15/12/2026
@@ -136,3 +140,6 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 - Phase 3 step 2 merged (PR #11).
 - Phase 3 step 3: live workout logging. Start an empty workout or today's planned one; log weight, added weight, assistance, reps, time or distance by exercise type, with set type, reps in reserve, RPE and notes; previous session shown per set; quick weight and rep buttons; completed set and exercise indicators; duration; draft saved on the device and to the account; resume from the Training page or dashboard; finish with a summary; discard. Dashboard "Today's workout" card now shows the plan and whether it's started or done. New migration `20261219000300_workout_logging`. 7 new unit tests, 2 database tests and 2 Playwright tests (iPhone and desktop).
 - Phase 3 step 4: rest timer (programme, workout or exercise rest; N/A; change mid-workout; ±15 s and skip; rest-over alert and vibration; survives reloads), rest actually taken recorded per set, adjustable quick weight step (Settings and during a workout), and personal records announced while training and listed in the summary. New migration `20261219000400_rest_timer_records`. 7 new unit tests, 2 database tests and 1 Playwright test (iPhone and desktop).
+
+### 20/12/2026
+- Owner merging PR #12. Phase 3 step 5: Training page gets History (finished workouts, newest first, with summary, records beaten and removal) and Progress (exercise, measure and period; line chart with a table view; latest, previous and best; plain trend and plateau facts; all-time records) tabs, and a week summary under the planner (also shown without a programme). No new migration. 7 new unit tests and 1 Playwright test (iPhone and desktop). Editing a finished workout stays in TODO.md.

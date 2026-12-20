@@ -303,3 +303,34 @@ export async function savePersonalRecords(raw: unknown): Promise<TrainingResult>
   if (error) return fail("Couldn't save the personal records.");
   return { ok: true, id: "" };
 }
+
+/**
+ * Removes a finished workout from history, with the personal records it set
+ * (§14). It's kept as deleted rather than erased, and a planned day it
+ * completed goes back to planned.
+ */
+export async function removeWorkout(id: string): Promise<TrainingResult> {
+  const { supabase, userId } = await signedIn();
+  if (!userId) return fail(expired);
+  const { data, error } = await supabase
+    .from("workout_sessions")
+    .update({ deleted_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .is("deleted_at", null)
+    .select("id, scheduled_workout_id, workout_exercises(workout_sets(id))")
+    .maybeSingle();
+  if (error || !data) return fail("Couldn't remove the workout. Try again.");
+  const setIds = ((data.workout_exercises ?? []) as { workout_sets: { id: string }[] }[]).flatMap((e) =>
+    e.workout_sets.map((s) => s.id),
+  );
+  if (setIds.length) await supabase.from("personal_records").delete().in("workout_set_id", setIds);
+  // The planned day it completed goes back to planned.
+  if (data.scheduled_workout_id)
+    await supabase
+      .from("scheduled_workouts")
+      .update({ status: "planned" })
+      .eq("id", data.scheduled_workout_id)
+      .eq("status", "completed");
+  return { ok: true, id };
+}

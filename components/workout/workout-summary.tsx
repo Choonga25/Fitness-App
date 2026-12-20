@@ -46,12 +46,16 @@ export function WorkoutSummaryView({
   end,
   records,
   onDone,
+  heading = true,
 }: {
   draft: Pick<WorkoutDraft, "name" | "exercises" | "started_at">;
   end: Date;
   /** New personal records that beat an earlier best. */
   records: SummaryRecord[];
-  onDone: () => void;
+  /** Leave out to hide the "Back to training" button (e.g. inside a dialog). */
+  onDone?: () => void;
+  /** Show the "Workout saved" heading. */
+  heading?: boolean;
 }) {
   const { preferences: p } = usePreferences();
   const s = summarise(draft, end);
@@ -63,10 +67,12 @@ export function WorkoutSummaryView({
   ];
   return (
     <div className="space-y-4" data-testid="workout-summary">
-      <div>
-        <h1 className="text-xl font-semibold">Workout saved</h1>
-        <p className="text-sm text-muted-foreground">{draft.name}</p>
-      </div>
+      {heading && (
+        <div>
+          <h1 className="text-xl font-semibold">Workout saved</h1>
+          <p className="text-sm text-muted-foreground">{draft.name}</p>
+        </div>
+      )}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {tiles.map((t) => (
           <Card key={t.label} className="shadow-soft">
@@ -135,9 +141,11 @@ export function WorkoutSummaryView({
           </p>
         </CardContent>
       </Card>
-      <Button type="button" className="h-11 rounded-xl" onClick={onDone}>
-        Back to training
-      </Button>
+      {onDone && (
+        <Button type="button" className="h-11 rounded-xl" onClick={onDone}>
+          Back to training
+        </Button>
+      )}
     </div>
   );
 }
