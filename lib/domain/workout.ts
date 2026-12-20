@@ -30,6 +30,8 @@ export interface DraftSet {
 
 export interface DraftExercise {
   id: string;
+  /** Rest after each set of this exercise, from the programme; null uses the workout's rest timer. */
+  rest_seconds?: number | null;
   exercise_id: string;
   exercise_name: string;
   tracking_type: TrackingType;
@@ -49,6 +51,62 @@ export interface WorkoutDraft {
   exercises: DraftExercise[];
   /** When the draft last changed on this device. */
   updated_at: string;
+  /** Rest timer for this workout (enabled false = N/A). */
+  rest_timer?: RestTimer;
+  /** When the running rest ends, and how long it was set for. */
+  rest_until?: string | null;
+  rest_total?: number | null;
+}
+
+export interface RestTimer {
+  enabled: boolean;
+  working_seconds: number;
+  warmup_seconds: number;
+}
+
+export const defaultRestTimer: RestTimer = { enabled: true, working_seconds: 120, warmup_seconds: 60 };
+
+/** How long to rest after a set: none when the timer is N/A, else the exercise's own rest, else the workout's. */
+export function restAfter(
+  draft: Pick<WorkoutDraft, "rest_timer">,
+  exercise: DraftExercise,
+  set: DraftSet,
+): number | null {
+  const timer = draft.rest_timer ?? defaultRestTimer;
+  if (!timer.enabled) return null;
+  if (exercise.rest_seconds !== null && exercise.rest_seconds !== undefined) return exercise.rest_seconds;
+  return set.set_type === "warmup" ? timer.warmup_seconds : timer.working_seconds;
+}
+
+/**
+ * Ticks a set: marks it done, records how long the owner actually rested
+ * since the last set they ticked, and starts the rest timer when it's on.
+ */
+export function completeSet(draft: WorkoutDraft, exerciseId: string, set: DraftSet, now: Date): WorkoutDraft {
+  let last: { exId: string; set: DraftSet } | null = null;
+  for (const e of draft.exercises)
+    for (const s of e.sets)
+      if (s.is_completed && s.completed_at && s.id !== set.id && (!last || s.completed_at > last.set.completed_at!))
+        last = { exId: e.id, set: s };
+  const rested =
+    last && last.set.rest_seconds === null
+      ? Math.min(3600, Math.max(0, Math.round((now.getTime() - new Date(last.set.completed_at!).getTime()) / 1000)))
+      : null;
+  const exercise = draft.exercises.find((e) => e.id === exerciseId)!;
+  const rest = restAfter(draft, exercise, set);
+  return {
+    ...draft,
+    rest_until: rest ? new Date(now.getTime() + rest * 1000).toISOString() : null,
+    rest_total: rest,
+    exercises: draft.exercises.map((e) => ({
+      ...e,
+      sets: e.sets.map((s) => {
+        if (s.id === set.id) return { ...set, is_completed: true, completed_at: now.toISOString() };
+        if (rested !== null && last && s.id === last.set.id) return { ...s, rest_seconds: rested };
+        return s;
+      }),
+    })),
+  };
 }
 
 export interface TemplateLike {
@@ -122,6 +180,7 @@ export function startDraft(opts: {
   exercises: ReadonlyMap<string, ExerciseRow>;
   template?: TemplateLike | null;
   programmeId?: string | null;
+  restTimer?: RestTimer;
 }): WorkoutDraft {
   const { template } = opts;
   return {
@@ -133,10 +192,19 @@ export function startDraft(opts: {
     started_at: opts.now.toISOString(),
     notes: null,
     updated_at: opts.now.toISOString(),
+    rest_timer: opts.restTimer ?? defaultRestTimer,
+    rest_until: null,
+    rest_total: null,
     exercises: (template?.exercises ?? []).flatMap((te) => {
       const ex = opts.exercises.get(te.exercise_id);
       if (!ex) return [];
-      return [{ ...draftExercise(ex, opts.newId, te.sets), superset_group: te.superset_group }];
+      return [
+        {
+          ...draftExercise(ex, opts.newId, te.sets),
+          superset_group: te.superset_group,
+          rest_seconds: te.rest_seconds,
+        },
+      ];
     }),
   };
 }
@@ -297,9 +365,19 @@ export const workoutDraftSchema = z.object({
         exercise_name: z.string().min(1).max(120),
         tracking_type: z.enum(trackingTypes),
         superset_group: z.number().int().min(1).max(50).nullable(),
+        rest_seconds: z.number().int().min(0).max(3600).nullable().optional(),
         notes: z.string().max(500).nullable(),
         sets: z.array(draftSetSchema).max(100),
       }),
     )
     .max(60),
+  rest_timer: z
+    .object({
+      enabled: z.boolean(),
+      working_seconds: z.number().int().min(0).max(3600),
+      warmup_seconds: z.number().int().min(0).max(3600),
+    })
+    .optional(),
+  rest_until: z.string().nullable().optional(),
+  rest_total: z.number().int().min(0).max(3600).nullable().optional(),
 });

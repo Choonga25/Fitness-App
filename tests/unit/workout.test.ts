@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseRow } from "@/lib/domain/exercises";
 import {
+  completeSet,
+  defaultRestTimer,
   emptySet,
+  restAfter,
   exerciseIsComplete,
   fillFromPrevious,
   formatDuration,
@@ -11,6 +14,7 @@ import {
   stepWeight,
   summarise,
   workoutDraftSchema,
+  type DraftExercise,
   type DraftSet,
   type PreviousSet,
 } from "@/lib/domain/workout";
@@ -201,5 +205,53 @@ describe("helpers", () => {
     expect(stepWeight(1, -2.5)).toBe(0);
     expect(stepWeight(null, 1.25)).toBe(1.25);
     expect(stepWeight(0.1, 0.2)).toBe(0.3);
+  });
+});
+
+describe("rest timer", () => {
+  const exercise = (over: Partial<DraftExercise> = {}): DraftExercise => ({
+    id: "e1",
+    exercise_id: "x",
+    exercise_name: "Bench",
+    tracking_type: "weight_reps",
+    superset_group: null,
+    notes: null,
+    sets: [set({}), set({})],
+    ...over,
+  });
+
+  it("uses the exercise's rest, else warm-up or working rest, and nothing when N/A", () => {
+    const timer = { enabled: true, working_seconds: 150, warmup_seconds: 45 };
+    expect(restAfter({ rest_timer: timer }, exercise(), set({}))).toBe(150);
+    expect(restAfter({ rest_timer: timer }, exercise(), set({ set_type: "warmup" }))).toBe(45);
+    expect(restAfter({ rest_timer: timer }, exercise({ rest_seconds: 90 }), set({}))).toBe(90);
+    expect(restAfter({ rest_timer: { ...timer, enabled: false } }, exercise({ rest_seconds: 90 }), set({}))).toBeNull();
+    expect(restAfter({}, exercise(), set({}))).toBe(120);
+  });
+
+  it("starts the timer on a tick and records the rest actually taken since the last set", () => {
+    const ex = exercise();
+    const draft = startDraft({
+      id: newId(),
+      date: "2026-12-21",
+      now: new Date("2026-12-21T08:00:00Z"),
+      newId,
+      exercises: new Map(),
+    });
+    let d = { ...draft, exercises: [ex] };
+    d = completeSet(d, "e1", { ...ex.sets[0], reps: 8 }, new Date("2026-12-21T08:01:00Z"));
+    expect(d.rest_total).toBe(120);
+    expect(d.rest_until).toBe("2026-12-21T08:03:00.000Z");
+    d = completeSet(d, "e1", { ...d.exercises[0].sets[1], reps: 8 }, new Date("2026-12-21T08:04:30Z"));
+    expect(d.exercises[0].sets[0].rest_seconds).toBe(210);
+    expect(d.exercises[0].sets[1]).toMatchObject({ is_completed: true, rest_seconds: null });
+
+    const off = completeSet(
+      { ...d, rest_timer: { ...defaultRestTimer, enabled: false } },
+      "e1",
+      d.exercises[0].sets[1],
+      new Date(),
+    );
+    expect(off.rest_until).toBeNull();
   });
 });

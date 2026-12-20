@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { discardWorkout, saveWorkout } from "@/app/(app)/training/actions";
 import type { SetType } from "@/lib/domain/programmes";
+import { bestsFrom, type Bests } from "@/lib/domain/records";
 import type { DraftExercise, PreviousSet, WorkoutDraft } from "@/lib/domain/workout";
 import { loadDraft, markSynced, removeDraft, saveDraft } from "@/lib/offline/workout-drafts";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -21,7 +22,12 @@ const num = (v: unknown) => (v === null || v === undefined ? null : Number(v));
 
 /** Turns an unfinished workout saved on the server back into a draft (resume on another device). */
 function draftFromServer(s: Raw): WorkoutDraft {
+  const snapshot = (s.template_snapshot ?? {}) as Raw;
+  const exerciseRest = (snapshot.exercise_rest ?? {}) as Record<string, number | null>;
   return {
+    rest_timer: (snapshot.rest_timer as WorkoutDraft["rest_timer"]) ?? undefined,
+    rest_until: (snapshot.rest_until as string | null) ?? null,
+    rest_total: num(snapshot.rest_total),
     id: s.id as string,
     name: s.name as string,
     session_date: s.session_date as string,
@@ -37,6 +43,7 @@ function draftFromServer(s: Raw): WorkoutDraft {
         id: e.id as string,
         exercise_id: e.exercise_id as string,
         exercise_name: e.exercise_name as string,
+        rest_seconds: num(exerciseRest[e.id as string]),
         tracking_type: e.tracking_type as DraftExercise["tracking_type"],
         superset_group: num(e.superset_group),
         notes: (e.notes as string | null) ?? null,
@@ -70,7 +77,7 @@ async function latestServerDraft(): Promise<WorkoutDraft | null> {
   const { data } = await getSupabaseBrowserClient()
     .from("workout_sessions")
     .select(
-      `id, name, session_date, programme_id, workout_template_id, started_at, notes, updated_at,
+      `id, name, session_date, programme_id, workout_template_id, started_at, notes, updated_at, template_snapshot,
        workout_exercises(id, exercise_id, exercise_name, tracking_type, sort_order, superset_group, notes, deleted_at,
          workout_sets(${SET_COLUMNS}))`,
     )
@@ -258,4 +265,30 @@ export function usePreviousSets(exerciseIds: readonly string[], currentSessionId
   }, [key, currentSessionId]);
 
   return previous;
+}
+
+/** Earlier personal records for each exercise, to spot new ones while training (§14). */
+export function useBests(exerciseIds: readonly string[]) {
+  const [bests, setBests] = useState<Map<string, Bests>>(new Map());
+  const key = [...new Set(exerciseIds)].sort().join(",");
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    getSupabaseBrowserClient()
+      .from("personal_records")
+      .select("exercise_id, record_type, value")
+      .in("exercise_id", key.split(","))
+      .limit(2000)
+      .then(({ data }) => {
+        if (cancelled || !data) return;
+        const grouped = new Map<string, { record_type: string; value: number }[]>();
+        for (const r of data as { exercise_id: string; record_type: string; value: number }[])
+          grouped.set(r.exercise_id, [...(grouped.get(r.exercise_id) ?? []), r]);
+        setBests(new Map([...grouped].map(([id, rows]) => [id, bestsFrom(rows)])));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return bests;
 }
