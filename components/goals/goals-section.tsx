@@ -272,9 +272,11 @@ function progressFor(
   const current =
     goal.goal_type === "daily_steps"
       ? data.progress.stepsToday
-      : goal.goal_type === "weekly_cardio_minutes"
-        ? data.progress.cardioMinutesThisWeek
-        : data.progress.workoutsThisWeek;
+      : goal.goal_type === "daily_cardio_minutes"
+        ? data.progress.cardioMinutesToday
+        : goal.goal_type === "weekly_cardio_minutes"
+          ? data.progress.cardioMinutesThisWeek
+          : data.progress.workoutsThisWeek;
   if (current === null) {
     return { fraction: null, text: `Target ${valueText(goal, target)}. Nothing logged ${info.period} yet.` };
   }

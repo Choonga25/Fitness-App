@@ -10,6 +10,7 @@ export const goalTypes = [
   "body_weight",
   "body_fat",
   "daily_steps",
+  "daily_cardio_minutes",
   "weekly_cardio_minutes",
   "weekly_workouts",
   "milestone",
@@ -28,6 +29,14 @@ export const goalTypeInfo: Record<
   body_weight: { label: "Target body weight", unit: "kg", progress: "towards", min: 30, max: 300 },
   body_fat: { label: "Target body fat", unit: "%", progress: "towards", min: 3, max: 60 },
   daily_steps: { label: "Daily steps", unit: "steps", progress: "at_least", min: 500, max: 100000, period: "today" },
+  daily_cardio_minutes: {
+    label: "Daily cardio",
+    unit: "min",
+    progress: "at_least",
+    min: 5,
+    max: 600,
+    period: "today",
+  },
   weekly_cardio_minutes: {
     label: "Weekly cardio",
     unit: "min",
@@ -128,6 +137,8 @@ export function defaultGoalTitle(g: Pick<GoalInput, "goalType" | "fitnessGoal" |
       return `Reach ${v}% body fat`;
     case "daily_steps":
       return `${v} steps a day`;
+    case "daily_cardio_minutes":
+      return `${v} minutes of cardio a day`;
     case "weekly_cardio_minutes":
       return `${v} minutes of cardio a week`;
     case "weekly_workouts":

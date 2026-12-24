@@ -7,6 +7,7 @@ import type { Reading } from "@/lib/domain/dashboard";
 import { DIARY_COLUMNS, toDiaryEntry, type DiaryEntry } from "@/lib/nutrition/diary";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { GOAL_COLUMNS, type GoalRow } from "@/components/goals/use-goals-data";
+import { exerciseCaloriesFrom, type ExerciseCalories } from "@/components/diary/use-diary-data";
 
 export interface DashboardData {
   entries: DiaryEntry[];
@@ -17,6 +18,8 @@ export interface DashboardData {
   stepsToday: number | null;
   cardioMinutesToday: number | null;
   cardioMinutesThisWeek: number | null;
+  /** Cardio calories logged today (§16). */
+  exercise: ExerciseCalories;
   workoutsThisWeek: number | null;
   /** Today's planned workout and whether it's started or done (§6, §12). */
   todayWorkout: TodayWorkout;
@@ -108,7 +111,7 @@ export function useDashboardData(period: DashboardPeriod | null) {
         .is("deleted_at", null),
       supabase
         .from("cardio_sessions")
-        .select("duration_seconds, session_date")
+        .select("duration_seconds, session_date, calories_kcal, calories_source")
         .gte("session_date", from)
         .lte("session_date", weekEnd > today ? weekEnd : today)
         .is("deleted_at", null),
@@ -169,6 +172,7 @@ export function useDashboardData(period: DashboardPeriod | null) {
         })),
         stepsToday: steps.data?.length ? Math.max(...steps.data.map((r) => r.steps as number)) : null,
         cardioMinutesToday: minutes(cardioRows, today, today),
+        exercise: exerciseCaloriesFrom(cardioRows.filter((r) => r.session_date === today)),
         cardioMinutesThisWeek: minutes(cardioRows, weekStart, weekEnd),
         workoutsThisWeek: workouts.error ? null : (workouts.count ?? 0),
         weights: (weights.data ?? []).map((r) => ({ date: r.measured_on as string, value: Number(r.value) })),
