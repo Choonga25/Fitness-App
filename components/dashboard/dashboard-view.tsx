@@ -413,7 +413,9 @@ function ActivityCard({ data }: { data: DashboardData }) {
             : `${data.cardioMinutesToday} minutes of cardio today.`}
         </p>
         {steps === null && data.cardioMinutesToday === null && (
-          <p className="text-xs text-muted-foreground">Step and cardio logging arrive in Phase 4.</p>
+          <p className="text-xs text-muted-foreground">
+            Log steps on the Steps page. Cardio logging arrives in the next update.
+          </p>
         )}
       </div>
     </div>
@@ -499,11 +501,7 @@ function WeightCard({ readings, today }: { readings: Reading[]; today: string })
   const { preferences: p } = usePreferences();
   const s = weightSummary(readings, today);
   if (!s.latest) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        No weigh-ins in the last 30 days. Add one on the Body page.
-      </p>
-    );
+    return <p className="text-sm text-muted-foreground">No weigh-ins in the last 30 days. Add one on the Body page.</p>;
   }
   const change = s.change7;
   const TrendIcon = change === null || Math.abs(change) < 0.05 ? Minus : change < 0 ? TrendingDown : TrendingUp;
