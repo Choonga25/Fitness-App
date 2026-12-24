@@ -3,10 +3,11 @@
 Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The full proposal is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Current status
-- Phase: 3, training. Phases 1 and 2 merged (Phase 2 = PRs #2 to #9, all merged 19/12/2026). Phase 3 plan approved by the owner 19/12/2026 (Claude Doc "GetJacked Phase 3 plan") and built in 5 steps, one pull request each: 1 exercise library and muscle diagrams, 2 programmes and weekly planner, 3 live workout logging, 4 rest timer and personal records, 5 progressive overload and weekly analytics.
-- Owner's Phase 3 answers: split presets offer suggested exercises or empty days, and suggested exercises can be changed by hand or swapped for an app-suggested alternative; rest timer and weight steps are adjustable, and the rest timer can be set to N/A per programme or workout.
-- Phase 3 steps 1 and 2 merged (PRs #10 and #11). Step 3 (live workout logging) is PR #12. Step 4 (rest timer and personal records) is PR #13, built on step 3. Step 5 (progressive overload, workout history and weekly summary) is on branch `phase-3-progress-analytics`, built on step 4. With step 5 every Phase 3 step is built.
-- Last updated: 20/12/2026
+- Phase: 4, activity and body progress. Phases 1 to 3 merged (Phase 3 = PRs #10 to #14, all merged by 20/12/2026).
+- Phase 4 plan approved by the owner 25/12/2026 (Claude Doc "GetJacked Phase 4 plan"), built in 4 steps, one pull request each: 1 body weight and measurements, 2 steps, 3 cardio and exercise calories, 4 progress photos.
+- Owner's Phase 4 answers (all defaults): body fat is typed in with how it was measured, plus an optional US Navy tape estimate; weekly and monthly weight change compare 7-day averages; cardio doesn't count towards the weekly workouts goal; photos export as one ZIP file.
+- Step 1 (body weight and measurements) is on branch `phase-4-body-progress`.
+- Last updated: 25/12/2026
 
 ## Roadmap
 Phases follow spec §32. Each phase ends with its tests passing (§31) and a demo to the owner before the next one starts.
@@ -16,8 +17,8 @@ Phases follow spec §32. Each phase ends with its tests passing (§31) and a dem
 | 0 | Spec review, architecture, schema, roadmap, questions | §1 | Done |
 | 1 | Foundation: project setup, Supabase schema + RLS + migrations, single-user auth, design system (light/dark, colour tokens), app config file, navigation (bottom bar on mobile, collapsible sidebar on desktop), responsive shell, PWA manifest, CI with Vitest + Playwright | §2–5, §26, §27 | Done |
 | 2 | Dashboard, goals, BMR/TDEE calculator, nutrition diary, food search (OFF + USDA), barcode scanning, custom/saved foods and meals | §6–8, §25 | Done |
-| 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | In progress |
-| 4 | Cardio, steps, body measurements, weight history, private progress photos | §16, §17, §19, §20 | Not started |
+| 3 | Exercise library + original SVG muscle diagrams, programmes, live workout logging with drafts and rest timer, progressive overload analytics | §12–15 | Done |
+| 4 | Cardio, steps, body measurements, weight history, private progress photos | §16, §17, §19, §20 | In progress |
 | 5 | 50+ starter recipes, optimisation engine, daily/weekly/prep plans, shopping lists, grocery cost estimates | §9–11 | Not started |
 | 6 | Medication diary, schedules, weekly totals, reminders, unified calendar | §21, §22 | Not started |
 | 7 | Analytics, weekly check-ins, coach reports, PDF, CSV | §23, §24 | Not started |
@@ -110,6 +111,10 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 20/12/2026 | Trend text states facts only: first to latest change over the period, the best and how many sessions ago. A plateau is 4 or more sessions without a new best (needs at least 5 sessions) and is described, not acted on | The app must not prescribe training; a stated rule is easy to check | Suggested weight increases | §15 |
 | 20/12/2026 | Week summary: workouts, working sets, training days, time, sets per muscle (a set counts once for primary muscles and half for secondary) and planned workouts done. Records listed are only ones that beat an earlier record, best per exercise and type | Common way to count weekly sets; matches the announcements during a workout | Primary muscles only | §15 |
 | 20/12/2026 | Removing a finished workout soft-deletes it, deletes the personal records its sets set, and puts the planned day it completed back to planned | History and records stay consistent; nothing is erased outright | Hard delete; keeping records of removed workouts | §14 |
+| 25/12/2026 | Weekly weight change = this week's 7-day average minus last week's; "change over 4 weeks" = this week's 7-day average minus the 7-day average four weeks earlier. Several weigh-ins on one day are averaged first | Owner's Phase 4 answer; single weigh-ins swing with water and food | Comparing single weigh-ins | §19 |
+| 25/12/2026 | Weight chart uses a true time axis: weigh-ins as dots and the 7-day average as a line that breaks when no weigh-in falls in the last 7 days. Measurement lines break when readings are more than 21 days apart | §19 says not to interpolate missing measurements in a misleading way | Joining every point | §19 |
+| 25/12/2026 | Body fat readings record how they were taken (smart scale, DEXA, calipers, tape estimate, other). Only DEXA is treated as measured; the rest are labelled estimates. The tape estimate uses the US Navy formula with height and sex from the profile | §19 asks for estimated figures to be clearly identified | Treating every typed reading as measured | §19 |
+| 25/12/2026 | Lean and fat mass are estimated from the latest body fat reading and the weigh-in nearest to it (within 7 days), and shown only as estimates | Needs both readings close together to mean anything | Using the latest weigh-in whatever its date | §19 |
 
 ## Progress notes
 ### 15/12/2026
@@ -143,3 +148,7 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 
 ### 20/12/2026
 - Owner merging PR #12. Phase 3 step 5: Training page gets History (finished workouts, newest first, with summary, records beaten and removal) and Progress (exercise, measure and period; line chart with a table view; latest, previous and best; plain trend and plateau facts; all-time records) tabs, and a week summary under the planner (also shown without a programme). No new migration. 7 new unit tests and 1 Playwright test (iPhone and desktop). Editing a finished workout stays in TODO.md.
+
+### 25/12/2026
+- Phase 3 complete (PRs #13 and #14 merged 20/12). Owner approved the Phase 4 plan.
+- Phase 4 step 1: Body page with Weight and Measurements tabs. Weigh-ins with edit and remove; latest, 7-day average, change from last week and over 4 weeks; weight goal progress; weight chart (30 days to all time) with a table view; body fat with method and an optional US Navy tape estimate; tape measurements with left and right limbs; latest table with changes; estimated lean and fat mass; body fat goal progress; measurement chart and history. Privacy mode hides the numbers. No new migration. 9 new unit tests and 2 Playwright tests (iPhone and desktop).

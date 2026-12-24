@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { ProgressRing } from "@/components/common/progress-ring";
 import { DayTotals } from "@/components/diary/diary-view";
+import { Sensitive } from "@/components/common/sensitive";
 import { usePreferences } from "@/components/providers/preferences-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -254,27 +255,6 @@ function renderCard(id: DashboardCardId, data: DashboardData, today: string, med
     case "medication":
       return <LaterPhase href="/diary" text="Upcoming reminders from your private diary will show here." sensitive />;
   }
-}
-
-/** Hides a sensitive value behind a placeholder while privacy mode is on, until tapped (§6, §22). */
-function Sensitive({ label, children }: { label: string; children: ReactNode }) {
-  const { preferences: p } = usePreferences();
-  const [shown, setShown] = useState(false);
-  if (!p.privacy_mode || shown) return <>{children}</>;
-  return (
-    <button
-      type="button"
-      onClick={() => setShown(true)}
-      className="inline-flex min-h-11 items-center rounded-lg bg-muted px-3 text-sm text-muted-foreground"
-      aria-label={`${label} hidden by privacy mode. Show`}
-      data-testid="sensitive-hidden"
-    >
-      <span className="blur-[3px] select-none" aria-hidden>
-        ●●●●
-      </span>
-      <span className="ml-2 text-xs">Tap to show</span>
-    </button>
-  );
 }
 
 function CardLink({ href, children }: { href: string; children: ReactNode }) {
@@ -521,7 +501,7 @@ function WeightCard({ readings, today }: { readings: Reading[]; today: string })
   if (!s.latest) {
     return (
       <p className="text-sm text-muted-foreground">
-        No weigh-ins in the last 30 days. Body weight tracking arrives in Phase 4.
+        No weigh-ins in the last 30 days. Add one on the Body page.
       </p>
     );
   }

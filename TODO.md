@@ -16,6 +16,10 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Live workout logging with drafts saved on the device and resume (§14)
 - [x] Rest timer (adjustable, or N/A per programme or workout), quick weight steps (adjustable) and personal records (§14)
 - [x] Progressive overload charts and weekly training analytics (§15)
+- [x] Body weight and measurements: weigh-ins, 7-day averages, weekly and 4-week change, goal progress, tape measurements left and right, body fat with method, US Navy tape estimate, estimated lean and fat mass, charts with gaps, edit and remove (§19, Phase 4 step 1)
+- [ ] Steps: manual entry, ring, history, averages, goal completion, charts (§17, Phase 4 step 2)
+- [ ] Cardio: sessions, calories measured or estimated, daily and weekly goals, charts (§16, Phase 4 step 3)
+- [ ] Progress photos: upload with metadata removed, categories, timeline, comparison, delete, ZIP export (§20, Phase 4 step 4)
 
 ## Questions for later phases
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
