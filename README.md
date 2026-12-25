@@ -40,6 +40,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm test:db` | Database security tests (needs a local Supabase stack) |
 | `pnpm test:e2e` | Mobile and desktop browser tests (needs a local Supabase stack) |
 | `pnpm build:starter` | Regenerate the starter ingredients and recipes seed migration from `lib/starter/` |
+| `pnpm build:prices` | Regenerate the starter grocery price seed migration from `lib/starter/prices.ts` |
 | `pnpm exec supabase db push` | Apply database migrations to the linked Supabase project |
 
 ### Running the database and browser tests
