@@ -11,7 +11,7 @@ alter table public.foods
   add column allergens text[] not null default '{}',
   add column contains_meat boolean not null default false,
   add column shopping_category text check (shopping_category in (
-    'meat_poultry', 'seafood', 'dairy', 'fruit_veg', 'grains', 'frozen', 'pantry', 'supplements', 'other')),
+    'meat_poultry', 'seafood', 'dairy', 'fruit_veg', 'grains_carbs', 'frozen', 'pantry', 'supplements', 'other')),
   add column each_g numeric(8, 2) check (each_g > 0),
   add column each_label text check (char_length(each_label) between 1 and 40);
 
