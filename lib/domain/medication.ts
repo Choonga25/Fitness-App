@@ -7,7 +7,7 @@
  * to do about a missed entry.
  */
 import { TZDate } from "@date-fns/tz";
-import { addDays, daysBetween, isoWeekday, type IsoDate } from "./dates";
+import { addDays, daysBetween, isoWeekday, startOfWeek, type IsoDate } from "./dates";
 
 export const medicationStatuses = ["scheduled", "completed", "missed", "skipped", "rescheduled"] as const;
 export type MedicationStatus = (typeof medicationStatuses)[number];
@@ -242,4 +242,147 @@ export function scheduleSummary(s: Pick<MedicationSchedule, "intervalDays" | "we
         .join(", ")
         .replace(/, ([^,]*)$/, " and $1");
   return s.timeOfDay ? `${when} at ${s.timeOfDay}` : when;
+}
+
+/** One week's totals from completed records only (§21). */
+export interface WeekTotal {
+  /** Monday of the week. */
+  weekStart: IsoDate;
+  completed: number;
+  mg: number;
+  ml: number;
+  /** Completed records with no mg or no mL typed in (left out of that total). */
+  missingMg: number;
+  missingMl: number;
+}
+
+/** The local date a completed record was taken on. */
+const takenDate = (e: MedicationEntry, timezone: string) => (e.actualAt ? localParts(e.actualAt, timezone).date : null);
+
+/**
+ * Weekly totals, Monday to Sunday in the user's time zone, from completed
+ * records only (scheduled, missed and skipped entries never count). Every
+ * week from `from` to `to` is listed, newest first, including empty ones.
+ */
+export function weeklyTotals(
+  entries: readonly MedicationEntry[],
+  from: IsoDate,
+  to: IsoDate,
+  timezone: string,
+): WeekTotal[] {
+  const weeks = new Map<IsoDate, WeekTotal>();
+  for (let w = startOfWeek(from, 1); w <= to; w = addDays(w, 7))
+    weeks.set(w, { weekStart: w, completed: 0, mg: 0, ml: 0, missingMg: 0, missingMl: 0 });
+  for (const e of entries) {
+    if (e.status !== "completed") continue;
+    const d = takenDate(e, timezone);
+    if (!d) continue;
+    const week = weeks.get(startOfWeek(d, 1));
+    if (!week) continue;
+    week.completed += 1;
+    if (e.doseMg === null) week.missingMg += 1;
+    else week.mg += e.doseMg;
+    if (e.volumeMl === null) week.missingMl += 1;
+    else week.ml += e.volumeMl;
+  }
+  return [...weeks.values()]
+    .map((w) => ({ ...w, mg: round(w.mg, 2), ml: round(w.ml, 3) }))
+    .sort((a, b) => b.weekStart.localeCompare(a.weekStart));
+}
+
+const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
+
+/** How often each injection site was recorded and when it was last used. */
+export interface SiteUse {
+  site: string;
+  count: number;
+  lastDate: IsoDate;
+}
+
+/** Injection site history from completed records, most recently used first. */
+export function siteHistory(entries: readonly MedicationEntry[], timezone: string): SiteUse[] {
+  const sites = new Map<string, SiteUse>();
+  for (const e of entries) {
+    if (e.status !== "completed" || !e.injectionSite?.trim()) continue;
+    const d = takenDate(e, timezone);
+    if (!d) continue;
+    const site = e.injectionSite.trim();
+    const cur = sites.get(site);
+    if (!cur) sites.set(site, { site, count: 1, lastDate: d });
+    else {
+      cur.count += 1;
+      if (d > cur.lastDate) cur.lastDate = d;
+    }
+  }
+  return [...sites.values()].sort((a, b) => b.lastDate.localeCompare(a.lastDate) || b.count - a.count);
+}
+
+/** What a calendar day shows. "due" is a schedule date or saved scheduled record not yet recorded. */
+export type CalendarKind = "due" | MedicationStatus;
+
+export interface CalendarItem {
+  key: string;
+  kind: CalendarKind;
+  medicationName: string;
+  /** The instant shown: taken time for completed records, scheduled time otherwise. */
+  at: string;
+  entry: MedicationEntry | null;
+  due: DueEntry | null;
+}
+
+/**
+ * Diary items by local date between two dates: completed records on the day
+ * they were taken, missed, skipped and rescheduled records on their scheduled
+ * day, and due entries (schedule dates and scheduled records not yet
+ * recorded). Scheduled and completed items stay separate.
+ */
+export function calendarItems(
+  schedules: readonly MedicationSchedule[],
+  entries: readonly MedicationEntry[],
+  from: IsoDate,
+  to: IsoDate,
+  timezone: string,
+): Map<IsoDate, CalendarItem[]> {
+  const out = new Map<IsoDate, CalendarItem[]>();
+  const add = (date: IsoDate, item: CalendarItem) => {
+    if (date < from || date > to) return;
+    const list = out.get(date) ?? [];
+    list.push(item);
+    out.set(date, list);
+  };
+  for (const e of entries) {
+    if (e.status === "scheduled") continue;
+    const at = e.status === "completed" ? (e.actualAt ?? e.scheduledAt) : (e.scheduledAt ?? e.actualAt);
+    if (!at) continue;
+    add(localParts(at, timezone).date, {
+      key: e.id,
+      kind: e.status,
+      medicationName: e.medicationName,
+      at,
+      entry: e,
+      due: null,
+    });
+  }
+  for (const d of dueEntries(schedules, entries, from, to, timezone))
+    add(localParts(d.scheduledAt, timezone).date, {
+      key: d.key,
+      kind: "due",
+      medicationName: d.medicationName,
+      at: d.scheduledAt,
+      entry: null,
+      due: d,
+    });
+  for (const list of out.values()) list.sort((a, b) => a.at.localeCompare(b.at));
+  return out;
+}
+
+/** The dates of a month grid: whole Monday-to-Sunday weeks covering the month of `date`. */
+export function monthGrid(date: IsoDate): IsoDate[] {
+  const first = `${date.slice(0, 7)}-01` as IsoDate;
+  const [y, m] = date.split("-").map(Number);
+  const nextMonth = (m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, "0")}-01`) as IsoDate;
+  const last = addDays(nextMonth, -1);
+  const out: IsoDate[] = [];
+  for (let d = startOfWeek(first, 1); d <= addDays(startOfWeek(last, 1), 6); d = addDays(d, 1)) out.push(d);
+  return out;
 }

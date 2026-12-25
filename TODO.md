@@ -41,7 +41,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Cost per serving on recipes, grocery price table and supermarket preferences (§10, §11, Phase 5 step 2)
 - [x] Daily, weekly and monthly food cost from meal plans (§11, Phase 5 step 4)
 - [x] Injection diary schedules, records, statuses, one-off records and review flags (§21, Phase 6 step 1)
-- [ ] Diary weekly and monthly calendars, weekly mg and mL totals, injection site history (§21, Phase 6 step 2)
+- [x] Diary weekly and monthly calendars, weekly mg and mL totals, injection site history (§21, Phase 6 step 2)
 - [ ] Diary reminders: in-app, phone notifications, calendar export, device limits documented (§21, Phase 6 step 3)
 - [ ] Unified calendar with day, week and month views, filters, colours, editing and export (§22, Phase 6 step 4)
 - [x] Shopping lists from meal plans: combined and grouped items, ticking off, custom items, already owned, quantities, supermarket, saving, print, CSV and text export, supermarket search links (§11, Phase 5 step 5)

@@ -39,6 +39,7 @@ import {
   type MedicationSchedule,
   type MedicationStatus,
 } from "@/lib/domain/medication";
+import { HistoryPanel } from "./diary-history";
 import { useDiaryData } from "./use-diary";
 
 type Data = NonNullable<ReturnType<typeof useDiaryData>["data"]>;
@@ -79,6 +80,9 @@ export function DiaryView() {
           <TabsTrigger value="records" className="px-3">
             Records
           </TabsTrigger>
+          <TabsTrigger value="history" className="px-3">
+            History
+          </TabsTrigger>
           <TabsTrigger value="schedules" className="px-3">
             Schedules
           </TabsTrigger>
@@ -88,6 +92,9 @@ export function DiaryView() {
         </TabsContent>
         <TabsContent value="records">
           <RecordsPanel data={data} onChanged={reload} />
+        </TabsContent>
+        <TabsContent value="history">
+          <HistoryPanel data={data} />
         </TabsContent>
         <TabsContent value="schedules">
           <SchedulesPanel data={data} onChanged={reload} />
@@ -270,11 +277,14 @@ function DuePanel({
   );
 }
 
+type RecordFilter = "all" | Exclude<MedicationStatus, "scheduled">;
+
 function RecordsPanel({ data, onChanged }: { data: Data; onChanged: () => void }) {
   const when = useWhen();
   const [draft, setDraft] = useState<EntryDraft | null>(null);
   const [pending, start] = useTransition();
-  const records = data.entries.filter((e) => e.status !== "scheduled");
+  const [show, setShow] = useState<RecordFilter>("all");
+  const records = data.entries.filter((e) => e.status !== "scheduled" && (show === "all" || e.status === show));
   const remove = (e: MedicationEntry) =>
     start(async () => {
       const result = await deleteEntry(e.id);
@@ -290,9 +300,26 @@ function RecordsPanel({ data, onChanged }: { data: Data; onChanged: () => void }
         </CardTitle>
         <CardDescription>Newest first.</CardDescription>
       </CardHeader>
-      <CardContent className="px-0 sm:px-6">
+      <CardContent className="space-y-3 px-0 sm:px-6">
+        <div className="px-6 sm:px-0">
+          <Label htmlFor="record-filter">Show</Label>
+          <select
+            id="record-filter"
+            className={selectClass}
+            value={show}
+            onChange={(e) => setShow(e.target.value as RecordFilter)}
+          >
+            <option value="all">All records</option>
+            <option value="completed">Completed</option>
+            <option value="missed">Missed</option>
+            <option value="skipped">Skipped</option>
+            <option value="rescheduled">Rescheduled</option>
+          </select>
+        </div>
         {records.length === 0 ? (
-          <p className="px-6 text-sm text-muted-foreground sm:px-0">No records yet.</p>
+          <p className="px-6 text-sm text-muted-foreground sm:px-0">
+            {show === "all" ? "No records yet." : "No records with this status."}
+          </p>
         ) : (
           <ul className="divide-y border-y sm:rounded-xl sm:border" data-testid="records-list">
             {records.map((e) => (

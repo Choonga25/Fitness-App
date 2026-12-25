@@ -76,7 +76,9 @@ test.describe("injection diary", () => {
 
     // A record whose numbers don't agree is flagged, not changed
     await page.getByRole("button", { name: "Add a record" }).click();
-    await dialog.getByLabel("Schedule", { exact: true }).selectOption({ label: "Medication A (Every 3 days at 08:00)" });
+    await dialog
+      .getByLabel("Schedule", { exact: true })
+      .selectOption({ label: "Medication A (Every 3 days at 08:00)" });
     await dialog.getByLabel("Dose (mg)").fill("150");
     await dialog.getByLabel("Volume (mL)").fill("0.5");
     await dialog.getByLabel("Label (mg/mL)").fill("200");
@@ -111,5 +113,90 @@ test.describe("injection diary", () => {
     await page.getByLabel("Hide the injection diary").click();
     await page.goto("/dashboard");
     await expect(page.getByTestId("medication-card")).toHaveCount(0);
+  });
+
+  test("shows the calendar, weekly totals from completed records and site history", async ({ page }) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
+    const shift = (date: string, days: number) => {
+      const d = new Date(`${date}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.toISOString().slice(0, 10);
+    };
+    const thisMonday = shift(today, -((new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7));
+    const lastMonday = shift(thisMonday, -7);
+    // 10:00 UTC is the evening of the same day in Sydney.
+    const at = (date: string) => `${date}T10:00:00Z`;
+    const base = { user_id: user.id, medication_name: "Medication A", concentration_mg_per_ml: 200 };
+    const { error } = await admin()
+      .from("medication_entries")
+      .insert([
+        {
+          ...base,
+          status: "completed",
+          scheduled_at: at(lastMonday),
+          actual_at: at(lastMonday),
+          dose_mg: 100,
+          volume_ml: 0.5,
+          injection_site: "Left glute",
+        },
+        {
+          ...base,
+          status: "completed",
+          scheduled_at: at(shift(lastMonday, 2)),
+          actual_at: at(shift(lastMonday, 2)),
+          dose_mg: 120,
+          volume_ml: 0.6,
+          injection_site: "Right glute",
+        },
+        {
+          ...base,
+          status: "missed",
+          scheduled_at: at(shift(lastMonday, 4)),
+          actual_at: null,
+          dose_mg: 100,
+          volume_ml: 0.5,
+          injection_site: null,
+        },
+        {
+          ...base,
+          status: "completed",
+          scheduled_at: at(thisMonday),
+          actual_at: at(thisMonday),
+          dose_mg: 80,
+          volume_ml: 0.4,
+          injection_site: "Left glute",
+        },
+      ]);
+    expect(error).toBeNull();
+
+    await page.goto("/diary");
+    await page.getByRole("tab", { name: "History" }).click();
+
+    const totals = page.getByTestId("weekly-totals");
+    await expect(totals.locator(`[data-week="${lastMonday}"]`)).toContainText("220");
+    await expect(totals.locator(`[data-week="${lastMonday}"]`)).toContainText("1.1");
+    await expect(totals.locator(`[data-week="${thisMonday}"]`)).toContainText("80");
+    await expect(totals.locator(`[data-week="${thisMonday}"]`)).toContainText("(this week)");
+
+    const sites = page.getByTestId("site");
+    await expect(sites.first()).toContainText("Left glute");
+    await expect(sites.first()).toContainText("2 times");
+    await expect(sites.nth(1)).toContainText("Right glute");
+
+    await page.locator(`[data-testid="day-cell"][data-date="${thisMonday}"]`).click();
+    await expect(page.getByTestId("selected-day")).toContainText("Completed");
+    await expect(page.getByTestId("selected-day")).toContainText("80 mg · 0.4 mL · Left glute");
+    await expectNoHorizontalOverflow(page);
+
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await page.getByRole("button", { name: "Previous week" }).click();
+    const week = page.getByTestId("week-list");
+    await expect(week.getByTestId("calendar-item")).toHaveCount(3);
+    await expect(week).toContainText("Missed");
+    await expect(week).toContainText("120 mg · 0.6 mL · Right glute");
+
+    await page.getByRole("tab", { name: "Records" }).click();
+    await page.getByLabel("Show").selectOption("missed");
+    await expect(page.getByTestId("record")).toHaveCount(1);
   });
 });
