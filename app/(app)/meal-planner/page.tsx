@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-shell/page-header";
-import { PlannedFeature } from "@/components/common/planned-feature";
+import { MealPlannerView } from "@/components/meal-planner/meal-planner-view";
 import { findNavItem } from "@/lib/navigation";
 
 const item = findNavItem("/meal-planner")!;
@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <>
       <PageHeader item={item} />
-      <PlannedFeature item={item} />
+      <MealPlannerView />
     </>
   );
 }

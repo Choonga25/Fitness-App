@@ -34,7 +34,10 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 
 - [ ] Named portions (for example "1 slice = 38 g") for foods, used as a diary unit (§7)
 - [x] Log custom and starter recipes into the diary (§7, Phase 5 step 1)
+- [x] Meal planner settings, optimisation engine and single-day plans (§9, Phase 5 step 3)
 - [ ] Log meals from the meal planner into the diary (§7, Phase 5 step 4)
+- [ ] Week and custom-range plans, Variety, Meal prep and mixed modes, meal times, ingredient swaps, favourite and duplicated plans (§9, Phase 5 step 4)
+- [ ] Speed check: a 7-day plan in about 3 s on a phone (§9, Phase 5 step 4)
 - [x] Cost per serving on recipes, grocery price table and supermarket preferences (§10, §11, Phase 5 step 2)
 - [ ] Daily, weekly and monthly food cost from meal plans (§11, Phase 5 step 4)
 - [ ] Owner replaces starter price estimates with checked prices over time (§11)
