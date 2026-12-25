@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  calendarItems,
   dueEntries,
   localInstant,
   localParts,
+  monthGrid,
   reviewReasons,
   scheduleDates,
   scheduleSummary,
+  siteHistory,
+  weeklyTotals,
   type MedicationEntry,
   type MedicationSchedule,
 } from "@/lib/domain/medication";
@@ -132,5 +136,53 @@ describe("review flags", () => {
       "Recorded 4 days from its scheduled time.",
     ]);
     expect(reviewReasons(entry({ status: "missed", doseMg: 1 }), s)).toEqual([]);
+  });
+});
+
+describe("weekly totals, site history and calendar", () => {
+  const done = (id: string, actualAt: string, over: Partial<MedicationEntry> = {}) =>
+    entry({ id, status: "completed", scheduledAt: actualAt, actualAt, doseMg: 100, volumeMl: 0.5, ...over });
+
+  it("totals completed records only, Monday to Sunday in Sydney time", () => {
+    const entries = [
+      // Mon 14/12 08:00 Sydney
+      done("a", "2026-12-13T21:00:00Z", { injectionSite: "Left glute" }),
+      // Sun 20/12 23:30 Sydney = still the week of 14/12
+      done("b", "2026-12-20T12:30:00Z", { doseMg: 50.5, volumeMl: 0.25, injectionSite: "Right glute" }),
+      // Mon 21/12 00:30 Sydney = next week, though still the 20th in UTC
+      done("c", "2026-12-20T13:30:00Z", { doseMg: null, injectionSite: "Left glute" }),
+      entry({ id: "m", status: "missed", scheduledAt: "2026-12-15T21:00:00Z", doseMg: 100, volumeMl: 0.5 }),
+      entry({ id: "s", status: "scheduled", scheduledAt: "2026-12-16T21:00:00Z", doseMg: 100, volumeMl: 0.5 }),
+    ];
+    const weeks = weeklyTotals(entries, "2026-12-07", "2026-12-27", TZ);
+    expect(weeks.map((w) => w.weekStart)).toEqual(["2026-12-21", "2026-12-14", "2026-12-07"]);
+    expect(weeks[1]).toMatchObject({ completed: 2, mg: 150.5, ml: 0.75, missingMg: 0 });
+    expect(weeks[0]).toMatchObject({ completed: 1, mg: 0, ml: 0.5, missingMg: 1, missingMl: 0 });
+    expect(weeks[2]).toMatchObject({ completed: 0, mg: 0, ml: 0 });
+
+    expect(siteHistory(entries, TZ)).toEqual([
+      { site: "Left glute", count: 2, lastDate: "2026-12-21" },
+      { site: "Right glute", count: 1, lastDate: "2026-12-20" },
+    ]);
+  });
+
+  it("puts records and due entries on their local days, kept separate", () => {
+    const s = schedule({ intervalDays: 7, startDate: "2026-12-01" });
+    const entries = [
+      done("a", "2026-12-01T23:00:00Z", { scheduledAt: "2026-11-30T21:00:00.000Z" }),
+      entry({ id: "m", status: "missed", scheduledAt: "2026-12-07T21:00:00.000Z" }),
+    ];
+    const items = calendarItems([s], entries, "2026-12-01", "2026-12-15", TZ);
+    expect(items.get("2026-12-01")?.map((i) => i.kind)).toBeUndefined();
+    expect(items.get("2026-12-02")?.map((i) => i.kind)).toEqual(["completed"]);
+    expect(items.get("2026-12-08")?.map((i) => i.kind)).toEqual(["missed"]);
+    expect(items.get("2026-12-15")?.map((i) => i.kind)).toEqual(["due"]);
+  });
+
+  it("builds whole Monday-to-Sunday weeks for a month", () => {
+    const grid = monthGrid("2026-12-25");
+    expect(grid[0]).toBe("2026-11-30");
+    expect(grid.at(-1)).toBe("2027-01-03");
+    expect(grid.length % 7).toBe(0);
   });
 });
