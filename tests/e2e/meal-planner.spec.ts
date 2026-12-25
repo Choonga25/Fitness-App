@@ -13,7 +13,7 @@ test.describe("meal planner", () => {
     await deleteUser(user.id);
   });
 
-  test("plans a day to the targets, with settings, locks, swaps and saving", async ({ page }) => {
+  test("plans a day with settings, locks, swaps, ingredients, saving and diary logging", async ({ page }) => {
     await page.goto("/meal-planner");
     await expect(page.getByRole("link", { name: "Set targets on the Goals page" })).toBeVisible();
 
@@ -42,8 +42,9 @@ test.describe("meal planner", () => {
       .single();
     expect(prefs).toEqual({ allergens: ["fish"], accuracy_priority: "protein" });
 
-    // Generate
-    await page.getByRole("tab", { name: "Day plan" }).click();
+    // A one-day plan
+    await page.getByRole("tab", { name: "Plan", exact: true }).click();
+    await page.getByLabel("Length").selectOption("1");
     await page.getByTestId("generate").click();
     await expect(page.getByTestId("planned-meal")).toHaveCount(4);
     const totals = page.getByTestId("plan-totals");
@@ -77,15 +78,50 @@ test.describe("meal planner", () => {
     await expect(third.getByTestId("meal-servings")).not.toHaveText(servingsBefore!);
     await expect(page.getByTestId("total-kcal")).not.toHaveText(kcalBefore!);
 
-    // Save, then reload to see the saved plan
+    // Meal time and an ingredient swap
+    const thirdTitle = (await third.getByRole("heading").textContent())!;
+    await third.getByLabel(`Time for ${thirdTitle}`).fill("12:30");
+    await third.getByRole("button", { name: `Replace ingredients in ${thirdTitle}` }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog
+      .getByRole("button", { name: /^Replace / })
+      .first()
+      .click();
+    await dialog.getByLabel("Replace with").fill("chicken breast");
+    await dialog.getByRole("button", { name: /^Chicken breast, skinless/ }).click();
+    await expect(dialog).toContainText("(replaced)");
+    await dialog.getByRole("button", { name: "Apply" }).click();
+    await expect(third.getByTestId("meal-overrides")).toContainText("Chicken breast");
+
+    // Save, then reload: the plan covering today opens again
     await page.getByRole("button", { name: "Save plan" }).click();
     await expect(page.getByText("Plan saved.")).toBeVisible();
-    const { data: entries } = await admin().from("meal_plan_entries").select("slot, is_locked").eq("user_id", user.id);
+    const { data: entries } = await admin()
+      .from("meal_plan_entries")
+      .select("slot, is_locked, scheduled_time, ingredient_overrides")
+      .eq("user_id", user.id);
     expect(entries).toHaveLength(4);
     expect(entries!.find((e) => e.slot === 1)!.is_locked).toBe(true);
+    expect(entries!.find((e) => e.slot === 3)!.scheduled_time).toMatch(/^12:30/);
+    expect(entries!.find((e) => e.slot === 3)!.ingredient_overrides).toHaveLength(1);
     await page.reload();
-    await expect(page.getByText(/Your saved plan for/)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Plan for / })).toBeVisible();
     await expect(page.getByTestId("planned-meal")).toHaveCount(4);
+    await expect(page.getByTestId("meal-overrides")).toContainText("Chicken breast");
+
+    // Log the first meal to the diary
+    const firstTitle = titles[0];
+    await page.getByRole("button", { name: `Log ${firstTitle}` }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Add to diary" }).click();
+    await expect(page.getByText(`Logged ${firstTitle} to your diary.`)).toBeVisible();
+    await expect(page.getByTestId("planned-meal").nth(0)).toContainText("Logged");
+    const { data: diary } = await admin()
+      .from("food_diary_entries")
+      .select("food_name, meal_plan_entry_id")
+      .eq("user_id", user.id);
+    expect(diary).toHaveLength(1);
+    expect(diary![0].food_name).toBe(firstTitle);
+    expect(diary![0].meal_plan_entry_id).not.toBeNull();
 
     // Never suggest a recipe again
     const fourth = page.getByTestId("planned-meal").nth(3);
@@ -95,5 +131,71 @@ test.describe("meal planner", () => {
     await expect(page.getByTestId("planned-meal").nth(3).getByRole("heading")).not.toHaveText(banned);
     await page.getByRole("tab", { name: "Settings" }).click();
     await expect(page.getByTestId("excluded-recipes")).toContainText(banned);
+  });
+
+  test("plans a mixed week quickly, then saves, favourites, copies and deletes it", async ({ page }) => {
+    await admin().from("nutrition_targets").insert({
+      user_id: user.id,
+      effective_from: "2020-01-01",
+      calories_kcal: 2400,
+      protein_g: 180,
+      carbs_g: 260,
+      fat_g: 70,
+    });
+    await page.goto("/meal-planner");
+    await page.getByRole("button", { name: "Mixed" }).click();
+    await expect(page.getByRole("button", { name: /^Meal 1/ })).toHaveAttribute("aria-pressed", "true");
+
+    const started = Date.now();
+    await page.getByTestId("generate").click();
+    await expect(page.getByTestId("plan-day")).toHaveCount(7, { timeout: 20000 });
+    const seconds = (Date.now() - started) / 1000;
+    console.log(`7-day plan took ${seconds.toFixed(1)} s`);
+    expect(seconds).toBeLessThan(10);
+    await expect(page.getByTestId("plan-summary")).toContainText("of 7 days have every target in range");
+    await expectNoHorizontalOverflow(page);
+
+    // Meals 1 and 2 repeat every day; the rest vary
+    const days = page.getByTestId("plan-day");
+    const slotTitles = async (n: number) =>
+      Promise.all(
+        Array.from({ length: 7 }, (_, d) =>
+          days.nth(d).getByTestId("planned-meal").nth(n).getByRole("heading").textContent(),
+        ),
+      );
+    expect(new Set(await slotTitles(0)).size).toBe(1);
+    expect(new Set(await slotTitles(1)).size).toBe(1);
+    expect(new Set(await slotTitles(3)).size).toBeGreaterThan(1);
+    await expect(days.nth(0).getByTestId("planned-meal").nth(0)).toContainText("Repeats daily");
+
+    await page.getByRole("button", { name: "Save plan" }).click();
+    await expect(page.getByText("Plan saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Favourite" }).click();
+    await expect(page.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.getByRole("tab", { name: "Saved plans" }).click();
+    const saved = page.getByTestId("saved-plans");
+    await expect(saved.getByRole("listitem")).toHaveCount(1);
+    await expect(saved).toContainText("Mixed");
+    await page.getByRole("button", { name: "Favourites only" }).click();
+    await expect(saved.getByRole("listitem")).toHaveCount(1);
+    await page.getByRole("button", { name: "Favourites only" }).click();
+
+    await saved.getByRole("button", { name: /^Copy / }).click();
+    await expect(page.getByText(/^Copied to start/)).toBeVisible();
+    await expect(saved.getByRole("listitem")).toHaveCount(2);
+    const { data: plans } = await admin()
+      .from("meal_plans")
+      .select("id, duplicated_from_id, meal_plan_entries(id)")
+      .eq("user_id", user.id)
+      .is("deleted_at", null);
+    expect(plans).toHaveLength(2);
+    const copy = plans!.find((x) => x.duplicated_from_id)!;
+    expect(copy.meal_plan_entries).toHaveLength(28);
+
+    await saved.getByRole("button", { name: /^Delete .*\(copy\)$/ }).click();
+    await expect(page.getByText("Plan deleted.", { exact: false })).toBeVisible();
+    await expect(saved.getByRole("listitem")).toHaveCount(1);
+    await expectNoHorizontalOverflow(page);
   });
 });

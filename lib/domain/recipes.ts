@@ -230,3 +230,23 @@ export const recipeInputSchema = z.object({
   ingredients: z.array(recipeIngredientSchema).min(1, "Add at least one ingredient.").max(60),
 });
 export type RecipeInput = z.infer<typeof recipeInputSchema>;
+
+/** A replacement ingredient in a planned meal (§9 "replace individual ingredients"). */
+export interface IngredientOverride {
+  lineId: string;
+  quantity: number;
+  unit: IngredientUnit;
+  food: IngredientFood;
+}
+
+/** Recipe lines with any replacements applied. */
+export function applyOverrides<L extends { id: string; food: IngredientFood; quantity: number; unit: IngredientUnit }>(
+  lines: L[],
+  overrides: IngredientOverride[],
+): L[] {
+  const byLine = new Map(overrides.map((o) => [o.lineId, o]));
+  return lines.map((l) => {
+    const o = byLine.get(l.id);
+    return o ? { ...l, food: o.food, quantity: o.quantity, unit: o.unit } : l;
+  });
+}
