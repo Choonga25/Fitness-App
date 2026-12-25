@@ -3,7 +3,7 @@
  * 100 g or 100 ml and stay null when the source doesn't give them: missing
  * values are never filled in.
  */
-export type FoodSource = "open_food_facts" | "usda" | "custom" | "nutrition_label" | "recipe" | "seed";
+export type FoodSource = "open_food_facts" | "usda" | "custom" | "nutrition_label" | "recipe" | "seed" | "afcd";
 export type DataQuality = "verified" | "user_entered" | "estimate";
 export type FoodBasis = "per_100g" | "per_100ml";
 
