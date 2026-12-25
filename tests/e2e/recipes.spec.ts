@@ -68,7 +68,7 @@ test.describe("recipes", () => {
     await expect(page.getByTestId("form-nutrition")).not.toHaveText(before!);
     await page.getByRole("button", { name: "Save recipe" }).click();
     await expect(page.getByText("Recipe saved.")).toBeVisible();
-    await expect(page.getByText("Your recipe")).toBeVisible();
+    await expect(page.getByText("Your recipe", { exact: true })).toBeVisible();
     await expect(page.getByTestId("recipe-ingredients")).toContainText("Rolled oats300 g");
   });
 
