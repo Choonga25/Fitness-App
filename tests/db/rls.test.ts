@@ -152,7 +152,7 @@ describe.skipIf(!enabled)("database security", () => {
 
   it("shares built-in reference data read-only and keeps custom rows private", async () => {
     const { data: markets } = await bob.client.from("supermarkets").select("slug, user_id").is("user_id", null);
-    expect(markets?.map((m) => m.slug).sort()).toEqual(["aldi", "coles", "woolworths"]);
+    expect(markets?.map((m) => m.slug).sort()).toEqual(["aldi", "coles", "typical", "woolworths"]);
 
     const { data: changed } = await bob.client
       .from("supermarkets")

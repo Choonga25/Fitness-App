@@ -10,7 +10,6 @@
  * output by hand; change the sources and run this again (as a new migration
  * once the old one has been applied).
  */
-import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -22,6 +21,7 @@ import {
 } from "../../lib/domain/recipes";
 import { starterIngredients } from "../../lib/starter/ingredients";
 import { starterRecipes } from "../../lib/starter/recipes";
+import { stableId } from "./stable-id";
 
 const ROOT = join(__dirname, "..", "..");
 const OUT = join(ROOT, "supabase", "migrations", "20261225000300_starter_recipes.sql");
@@ -38,15 +38,6 @@ interface AfcdFood {
   fibre_g: number | null;
   sugars_g: number | null;
   sodium_mg: number | null;
-}
-
-/** A stable UUID (version 5 layout) from a name. */
-export function stableId(name: string): string {
-  const h = createHash("sha1").update(`getjacked-starter:${name}`).digest();
-  h[6] = (h[6] & 0x0f) | 0x50;
-  h[8] = (h[8] & 0x3f) | 0x80;
-  const x = h.subarray(0, 16).toString("hex");
-  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20, 32)}`;
 }
 
 const q = (v: string | null | undefined) => (v === null || v === undefined ? "null" : `'${v.replace(/'/g, "''")}'`);

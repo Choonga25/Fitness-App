@@ -555,7 +555,15 @@ function FormBody({
 }
 
 /** Finds ingredient foods already in the app: built-in ingredients, your foods and foods you've looked up. */
-function IngredientSearch({ onPick }: { onPick: (food: LineFood) => void }) {
+export function IngredientSearch({
+  onPick,
+  label = "Add an ingredient",
+  id = "ingredient-search",
+}: {
+  onPick: (food: LineFood) => void;
+  label?: string;
+  id?: string;
+}) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<LineFood[] | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -584,14 +592,14 @@ function IngredientSearch({ onPick }: { onPick: (food: LineFood) => void }) {
 
   return (
     <div className="space-y-2">
-      <Label htmlFor="ingredient-search">Add an ingredient</Label>
+      <Label htmlFor={id}>{label}</Label>
       <div className="relative">
         <Search
           className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
           aria-hidden
         />
         <Input
-          id="ingredient-search"
+          id={id}
           type="search"
           className="h-11 pl-9"
           placeholder="Search, for example chicken breast"

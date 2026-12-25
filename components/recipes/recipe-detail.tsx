@@ -4,6 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import { ArrowLeft, Copy, Heart, Minus, NotebookPen, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { copyRecipe, deleteRecipe, logRecipe, setRecipeFavourite } from "@/app/(app)/recipes/actions";
+import { RecipeCostCard } from "@/components/prices/recipe-cost-card";
+import { usePrices } from "@/components/prices/use-prices";
 import { usePreferences } from "@/components/providers/preferences-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +65,7 @@ export function RecipeDetail({
   const [logging, setLogging] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [pending, start] = useTransition();
+  const { data: prices, priceFor } = usePrices();
 
   if (!data) return <Skeleton className="h-96 w-full rounded-2xl" />;
   const r = data.recipe;
@@ -333,7 +336,12 @@ export function RecipeDetail({
         </Card>
       </div>
 
-      <p className="text-xs text-muted-foreground">Cost per serving arrives with grocery prices in the next update.</p>
+      <RecipeCostCard
+        lines={lines.map((l) => ({ food: l.food, quantity: l.quantity, unit: l.unit, optional: l.is_optional }))}
+        servings={shownServings}
+        priceFor={priceFor}
+        loading={!prices}
+      />
       {!mine && <DataCredit />}
 
       <LogRecipeDialog
