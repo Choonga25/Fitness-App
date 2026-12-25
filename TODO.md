@@ -3,6 +3,7 @@
 Every item references the `PROJECT_SPEC.md` section it comes from.
 
 ## Now
+
 - [ ] Owner creates the Supabase projects and Vercel deployment (docs/SETUP.md)
 - [x] BMR/TDEE calculator with overridable, dated calorie and macro targets and safety warnings (§8)
 - [x] Goals: current goal, target weight and body fat, steps, cardio, workouts, milestones, with pause/complete and history (§25)
@@ -19,9 +20,10 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Body weight and measurements: weigh-ins, 7-day averages, weekly and 4-week change, goal progress, tape measurements left and right, body fat with method, US Navy tape estimate, estimated lean and fat mass, charts with gaps, edit and remove (§19, Phase 4 step 1)
 - [x] Steps: manual entry that replaces the day's count, ring against the day's goal, history with edit and remove, week and month averages of logged days, goal completion over 30 days, day/week/month chart with goal line (§17, Phase 4 step 2)
 - [x] Cardio: sessions with activity-specific details, calories measured or estimated (ACSM equations or MET table, net of resting), daily and weekly goals, 12-week charts of time, sessions and distance, edit, log again and remove (§16, Phase 4 step 3)
-- [ ] Progress photos: upload with metadata removed, categories, timeline, comparison, delete, ZIP export (§20, Phase 4 step 4)
+- [x] Progress photos: upload with metadata removed, categories, timeline, comparison, delete, ZIP export (§20, Phase 4 step 4)
 
 ## Questions for later phases
+
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
 - [x] USDA FoodData Central API key (§7): supplied 19/12/2026, set as `USDA_API_KEY`
 - [ ] Owner adds `FOOD_API_CONTACT` and `USDA_API_KEY` to Vercel (docs/SETUP.md step 4)
@@ -29,17 +31,19 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
 ## Outstanding requirements
+
 - [ ] Named portions (for example "1 slice = 38 g") for foods, used as a diary unit (§7)
 - [ ] Log meals from the meal planner and custom recipes into the diary (§7, Phase 5)
-Tracked per phase in DEVELOPMENT.md.
+      Tracked per phase in DEVELOPMENT.md.
 
 Carried into later phases from Phase 1:
+
 - [x] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
 - [x] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 4 step 3)
 - [ ] Show values in the owner's chosen units everywhere (lb, in, mi, kJ) as features add numbers (§4)
 - [x] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
 - [ ] Service worker, offline cache and clearing local data on logout (§28, Phase 8). Sign-out already sends Clear-Site-Data.
-- [ ] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
+- [x] Remove stored files of deleted photos, not only on account deletion (§20, Phase 4)
 - [x] Rate limiting for food search (§27). Still needed for exports (Phase 7). Sign-in relies on Supabase Auth's built-in rate limits.
 - [x] Dashboard "Today's workout" card reads the weekly plan and whether it's done (§6, Phase 3 step 3)
 - [x] Workout history list with summaries and removal (§14, Phase 3 step 5)
@@ -49,6 +53,7 @@ Carried into later phases from Phase 1:
 - [ ] Accessibility audit with automated axe checks (§31, Phase 9)
 
 Phase 1 (§32), done on `phase-1-foundation`:
+
 - [x] Next.js + TypeScript + Tailwind + shadcn/ui project setup, pnpm, lint, format
 - [x] `config/app.config.ts` for name, logo, branding (§intro)
 - [x] Supabase migrations for the §26 tables, constraints, indexes, RLS on every user table
@@ -62,14 +67,18 @@ Phase 1 (§32), done on `phase-1-foundation`:
 - [x] `.env.example`, README and setup instructions (§33)
 
 ## Spec questions
+
 _Ambiguities or conflicts in the spec that need the owner's answer. Never resolve these by editing the spec._
+
 - None found so far.
 
 ## Bugs
+
 - [x] Sign-in page's loading placeholder was a second copy of the form, so typing before the page finished streaming was lost (found by CI E2E, fixed 15/12/2026 in PR #1)
 - [x] Sign-in buttons could submit before the page loaded its scripts, losing the error message on slow connections (fixed 15/12/2026 in PR #1)
 
 ## Done
+
 - [x] Phase 1 foundation built and tested (15/12/2026)
 - [x] Create CLAUDE.md, DEVELOPMENT.md, TODO.md and README.md (15/12/2026)
 - [x] Save PROJECT_SPEC.md verbatim (15/12/2026)
