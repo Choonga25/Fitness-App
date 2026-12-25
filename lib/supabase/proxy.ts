@@ -2,8 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { secondFactorRequired } from "@/lib/auth/mfa";
 
-/** Routes that can be opened without signing in. */
-const PUBLIC_PATHS = ["/login", "/auth/"];
+/**
+ * Routes that can be opened without signing in. The reminder sender is
+ * called by Supabase Cron and checks its own secret instead.
+ */
+const PUBLIC_PATHS = ["/login", "/auth/", "/api/reminders/send"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));

@@ -36,6 +36,8 @@ const scheduleSchema = z
       .nullable(),
     startDate: z.string().refine(isIsoDate, "Choose a start date."),
     endDate: z.string().refine(isIsoDate).nullable(),
+    reminderEnabled: z.boolean().default(false),
+    reminderMinutesBefore: z.number().int().min(0).max(10080).nullable().default(null),
     notes,
   })
   .refine((v) => v.intervalDays !== null || (v.weekdays?.length ?? 0) > 0, "Choose how often it repeats.")
@@ -60,6 +62,8 @@ export async function saveSchedule(id: string | null, input: ScheduleInput): Pro
     time_of_day: v.timeOfDay,
     start_date: v.startDate,
     end_date: v.endDate,
+    reminder_enabled: v.reminderEnabled,
+    reminder_minutes_before: v.reminderEnabled ? (v.reminderMinutesBefore ?? 0) : null,
     notes: v.notes || null,
   };
   if (id) {

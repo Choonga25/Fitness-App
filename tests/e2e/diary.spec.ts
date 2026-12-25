@@ -199,4 +199,73 @@ test.describe("injection diary", () => {
     await page.getByLabel("Show").selectOption("missed");
     await expect(page.getByTestId("record")).toHaveCount(1);
   });
+
+  test("sets reminders, saves a calendar file and shows an in-app reminder", async ({ page, request }) => {
+    // The reminder sender only answers Supabase Cron's secret.
+    expect((await request.post("/api/reminders/send")).status()).toBe(401);
+
+    // A schedule whose reminder went off an hour ago, in Sydney time.
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Australia/Sydney",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(new Date(Date.now() - 3_600_000));
+    const get = (t: string) => parts.find((x) => x.type === t)!.value;
+    await admin()
+      .from("medication_schedules")
+      .insert({
+        user_id: user.id,
+        medication_name: "Medication A",
+        interval_days: 1,
+        time_of_day: `${get("hour")}:${get("minute")}`,
+        start_date: `${get("year")}-${get("month")}-${get("day")}`,
+        reminder_enabled: true,
+        reminder_minutes_before: 0,
+      });
+
+    await page.goto("/settings");
+    const section = page.getByTestId("notifications-section");
+    await expect(section).toContainText("Reminders");
+    await section.getByLabel("Diary reminders").click();
+    await expect(section.getByLabel("Diary reminders")).toBeChecked();
+    await section.getByLabel("Reminder wording").fill("Check in");
+    await section.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText("Wording saved.")).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    // Opening the app shows the reminder once, with the user's wording and no medication name.
+    await page.goto("/dashboard");
+    const toastEl = page.locator("[data-sonner-toast]").filter({ hasText: "Check in" });
+    await expect(toastEl).toBeVisible();
+    await expect(toastEl).not.toContainText("Medication");
+    await toastEl.getByRole("button", { name: "Open" }).click();
+    await expect(page).toHaveURL(/\/diary$/);
+    await page.reload();
+    await expect(page.getByTestId("diary-note")).toBeVisible();
+    await expect(page.locator("[data-sonner-toast]").filter({ hasText: "Check in" })).toHaveCount(0);
+
+    // The schedule shows its reminder; editing changes it; the calendar file uses the wording.
+    await page.getByRole("tab", { name: "Schedules" }).click();
+    await expect(page.getByTestId("schedule-reminder")).toHaveText("Reminder at the time");
+    await page.getByRole("button", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("When to remind").selectOption("60");
+    await dialog.getByRole("button", { name: "Save schedule" }).click();
+    await expect(page.getByTestId("schedule-reminder")).toHaveText("Reminder 1 hour before");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Add Medication A to your calendar" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toBe("reminder.ics");
+    const ics = await (await download.createReadStream()).toArray();
+    const text = Buffer.concat(ics).toString("utf8");
+    expect(text).toContain("SUMMARY:Check in");
+    expect(text).toContain("RRULE:FREQ=DAILY;INTERVAL=1");
+    expect(text).toContain("TRIGGER:-PT60M");
+    expect(text).not.toContain("Medication");
+  });
 });

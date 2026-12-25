@@ -75,7 +75,7 @@ Conventions: every table has `id uuid primary key` (client-generated, so offline
 
 - `profiles` (display name, date of birth, sex for calculations, height)
 - `user_preferences` (locale, timezone, units, kJ display, theme, week start, privacy mode, dashboard layout JSON, hidden categories)
-- `notification_preferences`, `push_subscriptions`
+- `notification_preferences` (in-app, phone and diary reminders on/off, reminder wording), `push_subscriptions` (one per device), `reminder_log` (each diary reminder sent once, Phase 6)
 
 **Goals and targets**
 

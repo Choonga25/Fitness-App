@@ -1,6 +1,7 @@
 import { AppSidebar } from "@/components/app-shell/app-sidebar";
 import { BottomNav } from "@/components/app-shell/bottom-nav";
 import { MobileHeader } from "@/components/app-shell/mobile-header";
+import { InAppReminders } from "@/components/medication/in-app-reminders";
 import { PreferencesProvider } from "@/components/providers/preferences-provider";
 
 /**
@@ -23,6 +24,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </div>
       <BottomNav />
+      <InAppReminders />
     </PreferencesProvider>
   );
 }

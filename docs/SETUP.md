@@ -4,10 +4,10 @@ This guide gets the app running on the internet for free, step by step. It assum
 
 You'll create two free accounts:
 
-| Service | What it does | Free plan |
-| --- | --- | --- |
-| [Supabase](https://supabase.com) | Database, sign-in and private photo storage | 2 projects, 500 MB database, 1 GB files |
-| [Vercel](https://vercel.com) | Hosts the website | Hobby plan, for personal non-commercial use |
+| Service                          | What it does                                | Free plan                                   |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------- |
+| [Supabase](https://supabase.com) | Database, sign-in and private photo storage | 2 projects, 500 MB database, 1 GB files     |
+| [Vercel](https://vercel.com)     | Hosts the website                           | Hobby plan, for personal non-commercial use |
 
 > **Two things to know about the Supabase free plan.** A project is paused after 7 days with no activity (open the app at least once a week, or restore it from the Supabase dashboard). And it has no automatic backups, so use the app's backup export once it arrives in Phase 8.
 
@@ -98,6 +98,36 @@ Every push to `main` on GitHub now redeploys automatically.
 ## 6. Turn on two-factor sign-in (recommended)
 
 In the app, open **Settings → Security → Set up two-factor sign-in**, scan the QR code with an authenticator app, and enter the code. From then on the database itself refuses any session that hasn't entered a code.
+
+## 7. Turn on phone reminders (optional)
+
+Diary reminders always show inside the app, and the **Add to calendar** button in the diary works on any device. Phone notifications while the app is closed need these one-off steps. They are free: Supabase's scheduler asks the app every 5 minutes whether a reminder is due (Vercel's free plan can only run scheduled jobs once a day).
+
+1. On your PC, in PowerShell, make the keys:
+   - `npx web-push generate-vapid-keys` prints a **Public Key** and a **Private Key**.
+   - `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` prints a random secret.
+2. In Vercel, **Settings → Environment Variables**, add:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` = the Public Key
+   - `VAPID_PRIVATE_KEY` = the Private Key
+   - `VAPID_SUBJECT` = your Vercel address, e.g. `https://fitness-app-yourname.vercel.app`
+   - `REMINDER_CRON_SECRET` = the random secret
+
+   Then **Deployments → ⋯ → Redeploy**.
+
+3. In Supabase (**getjacked** project), open **SQL Editor**, paste [`docs/reminders-cron.sql`](reminders-cron.sql), put your Vercel address and the random secret where it says so, and click **Run**.
+4. In the app: **Settings → Reminders**, turn on **Diary reminders** and **Phone notifications on this device**, then tap **Send a test notification**. In the diary, edit a schedule and turn on **Remind me**.
+
+Keep the private key and the secret out of GitHub and chat. If either leaks, make new ones and repeat steps 2 and 3 (run `select cron.unschedule('send-diary-reminders');` and delete the two secrets under **Project Settings → Vault** first).
+
+### What phones can and can't do
+
+- **iPhone and iPad**: notifications only work after you add the app to the Home Screen (step 5) and open it from there, on iOS or iPadOS 16.4 or later. Safari tabs can't receive them. Turn them on separately on each device.
+- **Android**: works in Chrome, installed or not. Battery-saving modes can delay notifications.
+- **Computers**: work in Chrome, Edge, Firefox and Safari while the browser is running.
+- **Timing**: the check runs every 5 minutes, so a reminder can arrive up to 5 minutes late. A reminder missed for more than 15 minutes (for example while Supabase was down) isn't sent, but still shows in the app for 12 hours.
+- **Focus and Do Not Disturb** modes can hide notifications. The calendar file's alert is a good backup.
+- **Free Supabase projects pause** after a week without use. Opening the app now and then keeps it awake; a paused project sends no reminders.
+- **Wording**: the default is "GetJacked: you have a reminder", with no medication name or amount. You can change it in **Settings → Reminders**.
 
 ## Password reset emails
 
