@@ -313,7 +313,7 @@ export function PlannerSettingsForm({
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             Preferred supermarkets are set on the{" "}
-            <Link href="/shopping-list" className="underline underline-offset-2">
+            <Link href="/shopping-list?tab=prices" className="underline underline-offset-2">
               Shopping List
             </Link>{" "}
             page. Meal repetition (meal prep and mixed modes) comes with week plans.

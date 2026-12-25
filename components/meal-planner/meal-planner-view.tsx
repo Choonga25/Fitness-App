@@ -13,6 +13,7 @@ import {
   Plus,
   RefreshCw,
   Repeat,
+  ShoppingCart,
   Shuffle,
   Star,
   Trash2,
@@ -611,6 +612,13 @@ function PlanPanel({
                 disabled={pending}
               >
                 <Star aria-hidden className={w.favourite ? "fill-current" : ""} /> Favourite
+              </Button>
+            )}
+            {w.planId && !dirty && (
+              <Button variant="outline" className="h-11" asChild>
+                <Link href={`/shopping-list?plan=${w.planId}`}>
+                  <ShoppingCart aria-hidden /> Make shopping list
+                </Link>
               </Button>
             )}
             {w.planId && (

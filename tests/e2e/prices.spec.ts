@@ -24,7 +24,7 @@ test.describe("grocery prices", () => {
     const before = await cost.getByTestId("cost-per-serving").textContent();
     await expectNoHorizontalOverflow(page);
 
-    await page.goto("/shopping-list");
+    await page.goto("/shopping-list?tab=prices");
     await expect(page.getByTestId("estimate-note")).toContainText("never shows live prices");
     await expect(page.getByTestId("price-count")).toHaveText(/^1\d\d ingredients$/);
 
