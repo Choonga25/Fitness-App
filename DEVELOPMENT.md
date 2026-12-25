@@ -6,7 +6,7 @@ Read `PROJECT_SPEC.md` first. This file records how the spec is being built. The
 - Phase: 4, activity and body progress. Phases 1 to 3 merged (Phase 3 = PRs #10 to #14, all merged by 20/12/2026).
 - Phase 4 plan approved by the owner 25/12/2026 (Claude Doc "GetJacked Phase 4 plan"), built in 4 steps, one pull request each: 1 body weight and measurements, 2 steps, 3 cardio and exercise calories, 4 progress photos.
 - Owner's Phase 4 answers (all defaults): body fat is typed in with how it was measured, plus an optional US Navy tape estimate; weekly and monthly weight change compare 7-day averages; cardio doesn't count towards the weekly workouts goal; photos export as one ZIP file.
-- Step 1 (body weight and measurements) is on branch `phase-4-body-progress`.
+- Step 1 (body weight and measurements) is PR #15. Step 2 (steps) is on branch `phase-4-steps`, built on step 1.
 - Last updated: 25/12/2026
 
 ## Roadmap
@@ -115,6 +115,8 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 | 25/12/2026 | Weight chart uses a true time axis: weigh-ins as dots and the 7-day average as a line that breaks when no weigh-in falls in the last 7 days. Measurement lines break when readings are more than 21 days apart | §19 says not to interpolate missing measurements in a misleading way | Joining every point | §19 |
 | 25/12/2026 | Body fat readings record how they were taken (smart scale, DEXA, calipers, tape estimate, other). Only DEXA is treated as measured; the rest are labelled estimates. The tape estimate uses the US Navy formula with height and sex from the profile | §19 asks for estimated figures to be clearly identified | Treating every typed reading as measured | §19 |
 | 25/12/2026 | Lean and fat mass are estimated from the latest body fat reading and the weigh-in nearest to it (within 7 days), and shown only as estimates | Needs both readings close together to mean anything | Using the latest weigh-in whatever its date | §19 |
+| 25/12/2026 | A day's steps = the row marked preferred (else the highest single source). Saving steps by hand upserts the manual row for that day, marks it preferred and marks other sources not preferred | §17 and §18: never add iPhone, Watch and manual counts together | Summing sources | §17, §18 |
+| 25/12/2026 | Each day is checked against the step goal in force that day: the latest daily steps goal started on or before it, ignoring cancelled goals. Averages and goal rates use only days with a count | §17: goals change over time without rewriting history; missing days aren't zero (§23) | Judging all days against today's goal | §17 |
 
 ## Progress notes
 ### 15/12/2026
@@ -152,3 +154,4 @@ Note: the PWA shell and IndexedDB layer are set up in Phase 1 and workout drafts
 ### 25/12/2026
 - Phase 3 complete (PRs #13 and #14 merged 20/12). Owner approved the Phase 4 plan.
 - Phase 4 step 1: Body page with Weight and Measurements tabs. Weigh-ins with edit and remove; latest, 7-day average, change from last week and over 4 weeks; weight goal progress; weight chart (30 days to all time) with a table view; body fat with method and an optional US Navy tape estimate; tape measurements with left and right limbs; latest table with changes; estimated lean and fat mass; body fat goal progress; measurement chart and history. Privacy mode hides the numbers. No new migration. 9 new unit tests and 2 Playwright tests (iPhone and desktop).
+- Phase 4 step 2: Steps page with today's ring against the goal that applies, add or change a day's steps (replaces the count), this week's and month's averages, goal met and days logged over the last 30 days, a day/week/month bar chart with the goal line and a table view, and daily history with edit and remove. The dashboard card reads the same counts. No new migration. 5 new unit tests and 1 Playwright test (iPhone and desktop).
