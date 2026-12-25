@@ -502,3 +502,96 @@ export const solverOptions = {
   random_seed: 1,
   threads: 1,
 } as const;
+
+// Week plans (§9) -------------------------------------------------------------
+
+export type PlanMode = "variety" | "meal_prep" | "mixed";
+export const planModeLabels: Record<PlanMode, string> = {
+  variety: "Variety",
+  meal_prep: "Meal prep",
+  mixed: "Mixed",
+};
+
+export interface WeekRequest {
+  base: Omit<DayRequest, "seed" | "locked" | "avoid" | "recentRecipeIds">;
+  dates: string[];
+  mode: PlanMode;
+  /** Slots that repeat every day in mixed mode (all slots repeat in meal prep mode). */
+  repeatSlots: number[];
+  seed: number;
+  /** Meals you locked, by date. */
+  locked?: Record<string, LockedMeal[]>;
+  /** Recipes not to put in a slot on a date (regenerating one meal). */
+  avoid?: { date: string; slot: number; recipeId: string }[];
+}
+
+export type DayOk = Extract<DayPlanResult, { ok: true }>;
+export type WeekPlanResult = { ok: true; days: { date: string; plan: DayOk }[] } | { ok: false; error: string };
+
+/** Slots that repeat across days for a mode. */
+export function repeatedSlots(mode: PlanMode, mealsPerDay: number, repeatSlots: number[]): number[] {
+  if (mode === "meal_prep") return slotTypes(mealsPerDay).map((_, i) => i + 1);
+  if (mode === "mixed") return repeatSlots.filter((s) => s >= 1 && s <= mealsPerDay);
+  return [];
+}
+
+/**
+ * Plans several days. Variety mode discourages recipes already used earlier
+ * in the plan; meal prep repeats the first day; mixed repeats only the
+ * chosen slots (for example breakfast and lunch) and varies the rest.
+ */
+export function planWeek(req: WeekRequest, solve: Solve): WeekPlanResult {
+  if (!req.dates.length) return { ok: false, error: "Choose the days to plan." };
+  const repeat = new Set(repeatedSlots(req.mode, req.base.settings.mealsPerDay, req.repeatSlots));
+  const days: { date: string; plan: DayOk }[] = [];
+  let first: DayOk | null = null;
+  const used: string[] = [];
+  for (const [i, date] of req.dates.entries()) {
+    const own = req.locked?.[date] ?? [];
+    const ownSlots = new Set(own.map((l) => l.slot));
+    const carried: LockedMeal[] = first
+      ? first.meals
+          .filter((m) => repeat.has(m.slot) && !ownSlots.has(m.slot))
+          .map((m) => ({ slot: m.slot, recipeId: m.recipeId, servings: m.servings }))
+      : [];
+    // A meal avoided in a repeated slot is avoided on the first day, where it's chosen.
+    const avoid = (req.avoid ?? [])
+      .filter((a) => a.date === date || (i === 0 && repeat.has(a.slot)))
+      .map((a) => ({ slot: a.slot, recipeId: a.recipeId }));
+    const result = planDay(
+      {
+        ...req.base,
+        seed: req.seed * 101 + i,
+        locked: [...own, ...carried],
+        avoid,
+        recentRecipeIds: req.mode === "meal_prep" ? [] : used,
+      },
+      solve,
+    );
+    if (!result.ok) return { ok: false, error: req.dates.length > 1 ? `${date}: ${result.error}` : result.error };
+    const meals = result.meals.map((m) => ({ ...m, locked: ownSlots.has(m.slot) }));
+    const plan = { ...result, meals };
+    if (!first) first = plan;
+    for (const m of meals) if (!repeat.has(m.slot)) used.push(m.recipeId);
+    days.push({ date, plan });
+  }
+  return { ok: true, days };
+}
+
+/** Average daily totals and the count of days with every target in range. */
+export function weekSummary(days: { plan: Pick<DayOk, "totals" | "allWithin"> }[]) {
+  const n = days.length || 1;
+  const avg = (f: (d: (typeof days)[number]) => number) => r1(days.reduce((s, d) => s + f(d), 0) / n);
+  const costKnown = days.every((d) => d.plan.totals.costAud !== null);
+  const totalCost = r2(days.reduce((s, d) => s + (d.plan.totals.costAud ?? 0), 0));
+  return {
+    kcal: avg((d) => d.plan.totals.kcal),
+    protein: avg((d) => d.plan.totals.protein),
+    carbs: avg((d) => d.plan.totals.carbs),
+    fat: avg((d) => d.plan.totals.fat),
+    daysInRange: days.filter((d) => d.plan.allWithin).length,
+    totalCostAud: totalCost,
+    dailyCostAud: r2(totalCost / n),
+    costComplete: costKnown && days.every((d) => d.plan.totals.costComplete),
+  };
+}

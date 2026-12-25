@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  applyOverrides,
   filterRecipes,
   defaultRecipeFilters,
   gramsFor,
@@ -73,6 +74,20 @@ describe("recipe nutrition", () => {
     expect(recipeNutrition(lines, 1).perServing.energy_kcal).toBe(200);
     expect(recipeNutrition([{ ...lines[0], quantity: 300 }], 1).perServing.energy_kcal).toBe(300);
     expect(scaleLines(lines, 2, 3)[0].quantity).toBe(300);
+  });
+
+  it("replaces an ingredient in a planned meal", () => {
+    const chicken = food({ id: "c", energy_kcal: 100 });
+    const tofu = food({ id: "t", energy_kcal: 140 });
+    const lines = [
+      { id: "l1", food: chicken, quantity: 200, unit: "g" as const },
+      { id: "l2", food: food({}), quantity: 50, unit: "g" as const },
+    ];
+    const out = applyOverrides(lines, [{ lineId: "l1", food: tofu, quantity: 250, unit: "g" }]);
+    expect(out[0]).toMatchObject({ id: "l1", quantity: 250 });
+    expect(out[0].food.id).toBe("t");
+    expect(out[1]).toBe(lines[1]);
+    expect(recipeNutrition(out, 1).perServing.energy_kcal).toBe(400);
   });
 
   it("collects allergens and decides vegetarian", () => {

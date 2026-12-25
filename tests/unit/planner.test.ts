@@ -5,6 +5,8 @@ import {
   allowedRecipes,
   defaultTolerances,
   planDay,
+  planWeek,
+  weekSummary,
   slotTypes,
   solverOptions,
   type DayRequest,
@@ -156,5 +158,41 @@ describe("meal planner", () => {
     if (!plan.ok) throw new Error(plan.error);
     expect(plan.allWithin).toBe(true);
     expect(plan.meals.map((m) => m.recipeId)).not.toContain("salmon");
+  });
+});
+
+describe("week plans", () => {
+  const dates = ["2026-12-28", "2026-12-29", "2026-12-30"];
+  const base = { targets, settings, recipes };
+
+  it("repeats every meal in meal prep mode", () => {
+    const week = planWeek({ base, dates, mode: "meal_prep", repeatSlots: [], seed: 1 }, solve);
+    if (!week.ok) throw new Error(week.error);
+    const ids = week.days.map((d) => d.plan.meals.map((m) => `${m.recipeId}x${m.servings}`).join());
+    expect(new Set(ids).size).toBe(1);
+    expect(week.days.every((d) => d.plan.meals.every((m) => !m.locked))).toBe(true);
+  });
+
+  it("repeats only the chosen slots in mixed mode and varies the rest", () => {
+    const week = planWeek({ base, dates, mode: "mixed", repeatSlots: [1, 2], seed: 1 }, solve);
+    if (!week.ok) throw new Error(week.error);
+    const slot = (n: number) => week.days.map((d) => d.plan.meals.find((m) => m.slot === n)!.recipeId);
+    expect(new Set(slot(1)).size).toBe(1);
+    expect(new Set(slot(2)).size).toBe(1);
+    expect(new Set([...slot(3), ...slot(4)]).size).toBeGreaterThan(2);
+  });
+
+  it("varies meals across days in variety mode, keeps locks and is repeatable", () => {
+    const locked = { "2026-12-29": [{ slot: 1, recipeId: "eggs", servings: 1 }] };
+    const a = planWeek({ base, dates, mode: "variety", repeatSlots: [], seed: 3, locked }, solve);
+    const b = planWeek({ base, dates, mode: "variety", repeatSlots: [], seed: 3, locked }, solve);
+    expect(a).toEqual(b);
+    if (!a.ok) throw new Error(a.error);
+    expect(a.days[1].plan.meals[0]).toMatchObject({ recipeId: "eggs", servings: 1, locked: true });
+    const day = (i: number) => a.days[i].plan.meals.map((m) => m.recipeId).join();
+    expect(new Set([day(0), day(1), day(2)]).size).toBe(3);
+    const s = weekSummary(a.days);
+    expect(s.daysInRange).toBeGreaterThanOrEqual(2);
+    expect(s.dailyCostAud).toBeGreaterThan(0);
   });
 });
