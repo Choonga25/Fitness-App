@@ -27,6 +27,7 @@ export const sourceLabels: Record<FoodRow["source"], string> = {
   nutrition_label: "Your label entry",
   recipe: "Your recipe",
   seed: "Built in",
+  afcd: "Australian Food Composition Database",
 };
 
 /** How trustworthy the values are, in plain words (§7). */
@@ -40,4 +41,5 @@ export const sourceNotes: Partial<Record<FoodRow["source"], string>> = {
   open_food_facts:
     "From Open Food Facts, a community database built from product labels (Open Database Licence). Check against the pack if it matters.",
   usda: "From USDA FoodData Central (public domain). US laboratory data for generic foods.",
+  afcd: "From the Australian Food Composition Database, Release 3 (Food Standards Australia New Zealand, CC BY-SA 3.0 AU). Australian laboratory data for generic foods.",
 };

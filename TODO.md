@@ -33,7 +33,9 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 ## Outstanding requirements
 
 - [ ] Named portions (for example "1 slice = 38 g") for foods, used as a diary unit (§7)
-- [ ] Log meals from the meal planner and custom recipes into the diary (§7, Phase 5)
+- [x] Log custom and starter recipes into the diary (§7, Phase 5 step 1)
+- [ ] Log meals from the meal planner into the diary (§7, Phase 5 step 4)
+- [ ] Cost per serving on recipes (§10, Phase 5 step 2)
       Tracked per phase in DEVELOPMENT.md.
 
 Carried into later phases from Phase 1:

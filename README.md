@@ -39,6 +39,7 @@ pnpm dev                     # http://localhost:3000
 | `pnpm test` | Unit tests (calculations, dates, units, validation) |
 | `pnpm test:db` | Database security tests (needs a local Supabase stack) |
 | `pnpm test:e2e` | Mobile and desktop browser tests (needs a local Supabase stack) |
+| `pnpm build:starter` | Regenerate the starter ingredients and recipes seed migration from `lib/starter/` |
 | `pnpm exec supabase db push` | Apply database migrations to the linked Supabase project |
 
 ### Running the database and browser tests
@@ -50,6 +51,9 @@ eval "$(pnpm exec supabase status -o env)"   # then put API_URL, PUBLISHABLE_KEY
 SUPABASE_TEST_PUBLISHABLE_KEY=$PUBLISHABLE_KEY SUPABASE_TEST_SECRET_KEY=$SECRET_KEY pnpm test:db
 pnpm build && pnpm test:e2e
 ```
+
+## Food data
+Starter ingredient nutrition comes from the Australian Food Composition Database (FSANZ, CC BY-SA 3.0 AU). See [`data/afcd/README.md`](data/afcd/README.md) for the licence and how to refresh the extract.
 
 ## Database
 Migrations live in `supabase/migrations` and are applied in order. Every table has row-level security so only its owner can read or change it, and once two-factor sign-in is on, the database refuses sessions that haven't entered a code. See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#4-database-structure-26).
