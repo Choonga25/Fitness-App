@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { AccountSection } from "@/components/settings/account-section";
 import { AppearanceSection } from "@/components/settings/appearance-section";
+import { NotificationsSection } from "@/components/settings/notifications-section";
 import { PrivacySection } from "@/components/settings/privacy-section";
 import { RegionalSection } from "@/components/settings/regional-section";
 import { SecuritySection } from "@/components/settings/security-section";
@@ -22,6 +23,7 @@ export default function SettingsPage() {
         </div>
         <div className="space-y-5">
           <PrivacySection />
+          <NotificationsSection />
           <SecuritySection />
           <AccountSection />
         </div>

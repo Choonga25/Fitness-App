@@ -386,3 +386,26 @@ export function monthGrid(date: IsoDate): IsoDate[] {
   for (let d = startOfWeek(first, 1); d <= addDays(startOfWeek(last, 1), 6); d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+const ICS_DAYS = ["MO", "TU", "WE", "TH", "FR", "SA", "SU"];
+
+/**
+ * The repeat rule for a schedule in a calendar file: every N days from the
+ * start date, or weekly on set weekdays, ending on the end date (local) if any.
+ */
+export function scheduleRrule(
+  s: Pick<MedicationSchedule, "intervalDays" | "weekdays" | "endDate">,
+  timezone: string,
+): string {
+  const base = s.intervalDays
+    ? `FREQ=DAILY;INTERVAL=${s.intervalDays}`
+    : `FREQ=WEEKLY;BYDAY=${(s.weekdays ?? [])
+        .slice()
+        .sort((a, b) => a - b)
+        .map((d) => ICS_DAYS[d - 1])
+        .join(",")}`;
+  if (!s.endDate) return base;
+  // UNTIL must be in UTC when the start has a time zone: the end of the last local day.
+  const until = localInstant(s.endDate, "23:59", timezone).toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  return `${base};UNTIL=${until}`;
+}

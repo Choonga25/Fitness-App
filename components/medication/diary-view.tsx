@@ -1,7 +1,19 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { CalendarClock, Check, Pause, Pencil, Play, Plus, Trash2, TriangleAlert } from "lucide-react";
+import {
+  Bell,
+  BellOff,
+  CalendarClock,
+  CalendarPlus,
+  Check,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Trash2,
+  TriangleAlert,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   deleteEntry,
@@ -20,6 +32,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { addDays, formatDate } from "@/lib/domain/dates";
 import {
@@ -32,6 +45,7 @@ import {
   localParts,
   medicationStatuses,
   reviewReasons,
+  scheduleRrule,
   scheduleSummary,
   statusLabels,
   type DueEntry,
@@ -40,6 +54,10 @@ import {
   type MedicationStatus,
 } from "@/lib/domain/medication";
 import { HistoryPanel } from "./diary-history";
+import { appConfig } from "@/config/app.config";
+import { downloadText } from "@/lib/download";
+import { buildIcs } from "@/lib/domain/ics";
+import { reminderLeadLabel, reminderLeadOptions, reminderText } from "@/lib/domain/reminders";
 import { useDiaryData } from "./use-diary";
 
 type Data = NonNullable<ReturnType<typeof useDiaryData>["data"]>;
@@ -664,6 +682,32 @@ function NumberField({
   );
 }
 
+/**
+ * Downloads a calendar file that repeats the schedule, with an alert if a
+ * reminder is set. The event uses the discreet reminder wording, not the
+ * medication name, because calendars are often shared or synced.
+ */
+function exportSchedule(s: MedicationSchedule, text: string | null, timezone: string) {
+  const ics = buildIcs(
+    [
+      {
+        uid: `${s.id}@${appConfig.shortName.toLowerCase()}`,
+        summary: reminderText(text, appConfig.name),
+        description: "Open the diary for details.",
+        date: s.startDate,
+        time: s.timeOfDay,
+        rrule: scheduleRrule(s, timezone),
+        alarmMinutesBefore: s.reminderEnabled ? (s.reminderMinutesBefore ?? 0) : null,
+      },
+    ],
+    timezone,
+    new Date().toISOString(),
+    appConfig.name,
+  );
+  downloadText(ics, "reminder.ics", "text/calendar;charset=utf-8");
+  toast.success("Calendar file saved. Open it to add the reminders to your calendar.");
+}
+
 const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 function SchedulesPanel({ data, onChanged }: { data: Data; onChanged: () => void }) {
@@ -705,10 +749,28 @@ function SchedulesPanel({ data, onChanged }: { data: Data; onChanged: () => void
                       .filter(Boolean)
                       .join(" · ") || "No amounts entered"}
                   </p>
+                  <p className="flex items-center gap-1.5 text-muted-foreground" data-testid="schedule-reminder">
+                    {s.reminderEnabled ? (
+                      <Bell className="size-4" aria-hidden />
+                    ) : (
+                      <BellOff className="size-4" aria-hidden />
+                    )}
+                    {s.reminderEnabled
+                      ? `Reminder ${reminderLeadLabel(s.reminderMinutesBefore).toLowerCase()}`
+                      : "No reminder"}
+                  </p>
                   {s.notes && <p className="text-muted-foreground">{s.notes}</p>}
                   <div className="flex flex-wrap gap-1">
                     <Button variant="outline" className="h-11" onClick={() => setEditing(s)}>
                       <Pencil aria-hidden /> Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="h-11"
+                      onClick={() => exportSchedule(s, data.notify.text, p.timezone)}
+                      aria-label={`Add ${s.medicationName} to your calendar`}
+                    >
+                      <CalendarPlus aria-hidden /> Add to calendar
                     </Button>
                     <Button
                       variant="ghost"
@@ -776,6 +838,8 @@ function ScheduleDialog({
   const [startDate, setStart] = useState(s?.startDate ?? today);
   const [endDate, setEnd] = useState(s?.endDate ?? "");
   const [notes, setNotes] = useState(s?.notes ?? "");
+  const [remind, setRemind] = useState(s?.reminderEnabled ?? false);
+  const [lead, setLead] = useState(s?.reminderMinutesBefore ?? 30);
   const [pending, start] = useTransition();
 
   const save = (e: React.FormEvent) => {
@@ -794,6 +858,8 @@ function ScheduleDialog({
         timeOfDay: time || null,
         startDate,
         endDate: endDate || null,
+        reminderEnabled: remind,
+        reminderMinutesBefore: remind ? lead : null,
         notes: notes.trim() || null,
       });
       if (!result.ok) return void toast.error(result.error);
@@ -915,6 +981,35 @@ function ScheduleDialog({
                 onChange={(e) => setEnd(e.target.value)}
               />
             </div>
+          </div>
+          <div className="space-y-2 rounded-xl border p-3">
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="sched-remind">Remind me</Label>
+              <Switch id="sched-remind" checked={remind} onCheckedChange={setRemind} />
+            </div>
+            {remind && (
+              <>
+                <Label htmlFor="sched-lead" className="sr-only">
+                  When to remind
+                </Label>
+                <select
+                  id="sched-lead"
+                  className={selectClass}
+                  value={lead}
+                  onChange={(e) => setLead(Number(e.target.value))}
+                >
+                  {reminderLeadOptions.map((o) => (
+                    <option key={o.minutes} value={o.minutes}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted-foreground">
+                  Shown in the app, and on your phone if notifications are on in Settings. The wording never names the
+                  medication.
+                </p>
+              </>
+            )}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="sched-notes">Notes</Label>
