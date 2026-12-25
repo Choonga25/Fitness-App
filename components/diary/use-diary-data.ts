@@ -31,6 +31,23 @@ export interface DiaryData {
   favourites: FoodRow[];
   ownFoods: FoodRow[];
   savedMeals: SavedMeal[];
+  /** Cardio calories logged for the day (§16). */
+  exercise: ExerciseCalories;
+}
+
+export interface ExerciseCalories {
+  kcal: number;
+  estimated: boolean;
+  measured: boolean;
+}
+
+export function exerciseCaloriesFrom(rows: readonly { calories_kcal: unknown; calories_source: unknown }[]) {
+  const counted = rows.filter((r) => r.calories_kcal !== null && r.calories_source !== "none");
+  return {
+    kcal: Math.round(counted.reduce((t, r) => t + Number(r.calories_kcal), 0)),
+    estimated: counted.some((r) => r.calories_source === "estimated"),
+    measured: counted.some((r) => r.calories_source === "measured"),
+  };
 }
 
 /** Loads the diary for a day plus the lists used when adding food. */
@@ -80,12 +97,18 @@ export function useDiaryData(date: string | null) {
         .eq("is_archived", false)
         .order("name"),
       supabase.from("saved_meals").select("id, name, saved_meal_items(count)").is("deleted_at", null).order("name"),
-    ]).then(([categories, entries, targets, history, favourites, own, meals]) => {
+      supabase
+        .from("cardio_sessions")
+        .select("calories_kcal, calories_source")
+        .eq("session_date", date)
+        .is("deleted_at", null),
+    ]).then(([categories, entries, targets, history, favourites, own, meals, cardio]) => {
       if (cancelled) return;
       if (categories.error || entries.error)
         toast.error("Couldn't load your diary. Check your connection and refresh.");
       const target = activeTargetOn(targets.data ?? [], date);
       setData({
+        exercise: exerciseCaloriesFrom(cardio.data ?? []),
         categories: (categories.data ?? []) as MealCategory[],
         entries: (entries.data ?? []).map((e) => toDiaryEntry(e as Record<string, unknown>)),
         target: target

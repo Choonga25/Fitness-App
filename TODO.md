@@ -18,7 +18,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Progressive overload charts and weekly training analytics (§15)
 - [x] Body weight and measurements: weigh-ins, 7-day averages, weekly and 4-week change, goal progress, tape measurements left and right, body fat with method, US Navy tape estimate, estimated lean and fat mass, charts with gaps, edit and remove (§19, Phase 4 step 1)
 - [x] Steps: manual entry that replaces the day's count, ring against the day's goal, history with edit and remove, week and month averages of logged days, goal completion over 30 days, day/week/month chart with goal line (§17, Phase 4 step 2)
-- [ ] Cardio: sessions, calories measured or estimated, daily and weekly goals, charts (§16, Phase 4 step 3)
+- [x] Cardio: sessions with activity-specific details, calories measured or estimated (ACSM equations or MET table, net of resting), daily and weekly goals, 12-week charts of time, sessions and distance, edit, log again and remove (§16, Phase 4 step 3)
 - [ ] Progress photos: upload with metadata removed, categories, timeline, comparison, delete, ZIP export (§20, Phase 4 step 4)
 
 ## Questions for later phases
@@ -35,7 +35,7 @@ Tracked per phase in DEVELOPMENT.md.
 
 Carried into later phases from Phase 1:
 - [x] Apply privacy mode (blur sensitive numbers) once the dashboard shows figures (§6, Phase 2)
-- [ ] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 2/4)
+- [x] Use the "add exercise calories to target" setting in nutrition totals (§16, Phase 4 step 3)
 - [ ] Show values in the owner's chosen units everywhere (lb, in, mi, kJ) as features add numbers (§4)
 - [x] Rearrangeable and hideable dashboard cards (`user_preferences.dashboard_layout`) (§6, Phase 2)
 - [ ] Service worker, offline cache and clearing local data on logout (§28, Phase 8). Sign-out already sends Clear-Site-Data.

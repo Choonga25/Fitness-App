@@ -30,12 +30,13 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePreferences } from "@/components/providers/preferences-provider";
 import { addDays, formatLongDate, todayIn } from "@/lib/domain/dates";
+import { targetWithExercise } from "@/lib/domain/cardio";
 import { remaining, sumEntries, type Nutrient, type Totals } from "@/lib/domain/nutrition";
 import { formatEnergy, round } from "@/lib/domain/units";
 import type { DiaryEntry, MealCategory } from "@/lib/nutrition/diary";
 import { AddFoodDialog } from "./add-food-dialog";
 import { CategoriesDialog, CopyMealDialog, EditEntryDialog, SaveMealDialog } from "./diary-dialogs";
-import { useDiaryData, type DiaryData } from "./use-diary-data";
+import { useDiaryData, type DiaryData, type ExerciseCalories } from "./use-diary-data";
 
 /** The daily food diary (§7): meals, totals and what's left of the day's targets. */
 export function DiaryView() {
@@ -137,7 +138,7 @@ function Diary({
         </div>
       </div>
 
-      <DaySummary totals={totals} target={data.target} />
+      <DaySummary totals={totals} target={data.target} exercise={data.exercise} />
 
       {data.categories.map((category) => {
         const entries = data.entries.filter((e) => e.meal_category_id === category.id);
@@ -322,19 +323,37 @@ const macroRows: { key: Exclude<Nutrient, "energy_kcal">; label: string; target:
     { key: "fat_g", label: "Fat", target: "fat_g" },
   ];
 
-function DaySummary({ totals, target }: { totals: Totals; target: DiaryData["target"] }) {
+function DaySummary({
+  totals,
+  target,
+  exercise,
+}: {
+  totals: Totals;
+  target: DiaryData["target"];
+  exercise: ExerciseCalories;
+}) {
   return (
     <Card className="shadow-soft" data-testid="day-summary">
       <CardContent className="pt-6">
-        <DayTotals totals={totals} target={target} />
+        <DayTotals totals={totals} target={target} exercise={exercise} />
       </CardContent>
     </Card>
   );
 }
 
 /** Calories ring and macro bars for a day, against the day's targets. Also used on the dashboard (§6). */
-export function DayTotals({ totals, target }: { totals: Totals; target: DiaryData["target"] }) {
+export function DayTotals({
+  totals,
+  target: baseTarget,
+  exercise,
+}: {
+  totals: Totals;
+  target: DiaryData["target"];
+  /** Cardio calories for the day, added to the target only when the setting is on (§16). */
+  exercise?: ExerciseCalories;
+}) {
   const { preferences: p } = usePreferences();
+  const target = targetWithExercise(baseTarget, exercise?.kcal ?? 0, p.deduct_exercise_calories);
   const left = target ? remaining(target, totals) : null;
   return (
     <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -359,6 +378,12 @@ export function DayTotals({ totals, target }: { totals: Totals; target: DiaryDat
               {formatEnergy(Math.abs(left.energy_kcal), p.energy_unit)} {left.energy_kcal >= 0 ? "left" : "over"}
             </span>{" "}
             <span className="text-muted-foreground">of {formatEnergy(target.calories_kcal, p.energy_unit)}</span>
+            {target.exercise_kcal > 0 && (
+              <span className="block text-xs text-muted-foreground" data-testid="exercise-calories">
+                Includes {formatEnergy(target.exercise_kcal, p.energy_unit)} from cardio
+                {exercise?.estimated ? (exercise.measured ? " (some estimated)" : " (estimated)") : " (measured)"}.
+              </span>
+            )}
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">

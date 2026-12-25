@@ -285,7 +285,7 @@ function NutritionCard({ data }: { data: DashboardData }) {
   const totals = sumEntries(data.entries);
   return (
     <>
-      <DayTotals totals={totals} target={data.target} />
+      <DayTotals totals={totals} target={data.target} exercise={data.exercise} />
       <CardLink href="/nutrition">Open the food diary</CardLink>
     </>
   );
@@ -413,9 +413,7 @@ function ActivityCard({ data }: { data: DashboardData }) {
             : `${data.cardioMinutesToday} minutes of cardio today.`}
         </p>
         {steps === null && data.cardioMinutesToday === null && (
-          <p className="text-xs text-muted-foreground">
-            Log steps on the Steps page. Cardio logging arrives in the next update.
-          </p>
+          <p className="text-xs text-muted-foreground">Log steps and cardio on their pages.</p>
         )}
       </div>
     </div>

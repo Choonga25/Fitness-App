@@ -39,6 +39,7 @@ export interface ProgressData {
   bodyFats: { date: string; value: number }[];
   stepsToday: number | null;
   cardioMinutesThisWeek: number | null;
+  cardioMinutesToday: number | null;
   workoutsThisWeek: number | null;
 }
 
@@ -103,7 +104,7 @@ export function useGoalsData(period: { today: string; weekStart: string; weekEnd
         .is("deleted_at", null),
       supabase
         .from("cardio_sessions")
-        .select("duration_seconds")
+        .select("duration_seconds, session_date")
         .gte("session_date", weekStart)
         .lte("session_date", weekEnd)
         .is("deleted_at", null),
@@ -143,6 +144,13 @@ export function useGoalsData(period: { today: string; weekStart: string; weekEnd
           stepsToday: steps.data?.length ? Math.max(...steps.data.map((r) => r.steps as number)) : null,
           cardioMinutesThisWeek: cardio.data?.length
             ? Math.round(cardio.data.reduce((sum, r) => sum + (r.duration_seconds as number), 0) / 60)
+            : null,
+          cardioMinutesToday: cardio.data?.some((r) => r.session_date === today)
+            ? Math.round(
+                cardio.data
+                  .filter((r) => r.session_date === today)
+                  .reduce((sum, r) => sum + (r.duration_seconds as number), 0) / 60,
+              )
             : null,
           workoutsThisWeek: workouts.error ? null : (workouts.count ?? 0) || null,
         },
