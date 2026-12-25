@@ -40,6 +40,7 @@ import { formatWeight, round } from "@/lib/domain/units";
 import { categoryStyles, findNavItem } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import type { GoalRow } from "@/components/goals/use-goals-data";
+import { MedicationCard, PlannedMealsCard } from "./later-cards";
 import { useDashboardData, type DashboardData } from "./use-dashboard-data";
 
 const cardTitle = Object.fromEntries(dashboardCards.map((c) => [c.id, c.title])) as Record<DashboardCardId, string>;
@@ -251,9 +252,9 @@ function renderCard(id: DashboardCardId, data: DashboardData, today: string, med
     case "body_weight":
       return <WeightCard readings={data.weights} today={today} />;
     case "planned_meals":
-      return <LaterPhase href="/meal-planner" text="Meals planned for today will show here." />;
+      return <PlannedMealsCard today={today} />;
     case "medication":
-      return <LaterPhase href="/diary" text="Upcoming reminders from your private diary will show here." sensitive />;
+      return <MedicationCard />;
   }
 }
 
@@ -265,19 +266,6 @@ function CardLink({ href, children }: { href: string; children: ReactNode }) {
     >
       {children} <ChevronRight className="size-4" aria-hidden />
     </Link>
-  );
-}
-
-function LaterPhase({ href, text, sensitive }: { href: string; text: string; sensitive?: boolean }) {
-  const item = findNavItem(href)!;
-  return (
-    <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">
-        {sensitive ? "Nothing to show yet. " : ""}
-        {text} {item.title} arrives in Phase {item.phase}.
-      </p>
-      <Badge variant="secondary">Phase {item.phase}</Badge>
-    </div>
   );
 }
 
