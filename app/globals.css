@@ -173,3 +173,22 @@
 .pt-safe {
   padding-top: env(safe-area-inset-top);
 }
+
+/* Printing (shopping lists): only the page content, on white, without the app's navigation. */
+@media print {
+  aside,
+  nav,
+  [data-print-hide],
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  html,
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}

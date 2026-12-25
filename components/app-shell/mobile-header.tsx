@@ -7,7 +7,7 @@ import { Brand } from "./brand";
 /** Compact top bar on phones. */
 export function MobileHeader() {
   return (
-    <header className="pt-safe sticky top-0 z-30 border-b bg-background/80 backdrop-blur-xl md:hidden">
+    <header data-print-hide className="pt-safe sticky top-0 z-30 border-b bg-background/80 backdrop-blur-xl md:hidden">
       <div className="flex h-14 items-center justify-between px-4">
         <Link href="/dashboard" aria-label="Go to dashboard">
           <Brand />

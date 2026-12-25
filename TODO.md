@@ -40,6 +40,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Speed check: a 7-day plan in about 3 s on a phone (§9, Phase 5 step 4)
 - [x] Cost per serving on recipes, grocery price table and supermarket preferences (§10, §11, Phase 5 step 2)
 - [x] Daily, weekly and monthly food cost from meal plans (§11, Phase 5 step 4)
+- [x] Shopping lists from meal plans: combined and grouped items, ticking off, custom items, already owned, quantities, supermarket, saving, print, CSV and text export, supermarket search links (§11, Phase 5 step 5)
 - [ ] Owner replaces starter price estimates with checked prices over time (§11)
       Tracked per phase in DEVELOPMENT.md.
 

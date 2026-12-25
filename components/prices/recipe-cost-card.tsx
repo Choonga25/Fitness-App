@@ -31,7 +31,7 @@ export function RecipeCostCard({
         </CardTitle>
         <CardDescription>
           From the prices on your{" "}
-          <Link href="/shopping-list" className="underline underline-offset-2">
+          <Link href="/shopping-list?tab=prices" className="underline underline-offset-2">
             Shopping List
           </Link>{" "}
           page. Estimates only, not live supermarket prices.
