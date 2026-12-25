@@ -51,3 +51,9 @@ export function formatWeight(kg: number, unit: WeightUnit = "kg", locale = "en-A
 export function formatCurrency(amount: number, currency = "AUD", locale = "en-AU"): string {
   return new Intl.NumberFormat(locale, { style: "currency", currency }).format(amount);
 }
+
+/** Formats a length stored in cm, e.g. "84.5 cm" or "33.3 in". */
+export function formatLength(cm: number, unit: LengthUnit = "cm", locale = "en-AU"): string {
+  const value = unit === "in" ? cmToIn(cm) : cm;
+  return `${numberFormat(locale, 1).format(round(value, 1))} ${unit}`;
+}
