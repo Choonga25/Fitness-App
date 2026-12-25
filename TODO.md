@@ -44,7 +44,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Diary weekly and monthly calendars, weekly mg and mL totals, injection site history (§21, Phase 6 step 2)
 - [x] Diary reminders: in-app, phone notifications, calendar export, device limits documented (§21, Phase 6 step 3)
 - [ ] Owner: add the VAPID keys and cron secret in Vercel and run docs/reminders-cron.sql in Supabase to turn on phone reminders (docs/SETUP.md step 7)
-- [ ] Unified calendar with day, week and month views, filters, colours, editing and export (§22, Phase 6 step 4)
+- [x] Unified calendar with day, week and month views, filters, colours, editing and export (§22, Phase 6 step 4)
 - [x] Shopping lists from meal plans: combined and grouped items, ticking off, custom items, already owned, quantities, supermarket, saving, print, CSV and text export, supermarket search links (§11, Phase 5 step 5)
 - [ ] Owner replaces starter price estimates with checked prices over time (§11)
       Tracked per phase in DEVELOPMENT.md.
