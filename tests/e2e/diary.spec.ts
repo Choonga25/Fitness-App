@@ -1,149 +1,115 @@
 import { expect, test } from "@playwright/test";
 import { admin, createUser, deleteUser, expectNoHorizontalOverflow, signIn } from "./support";
 
-test.describe("food diary", () => {
+test.describe("injection diary", () => {
   let user: Awaited<ReturnType<typeof createUser>>;
-  let oatsId: string;
 
   test.beforeEach(async ({ page }) => {
     user = await createUser("diary");
-    const db = admin();
-    await db.from("nutrition_targets").insert({
-      user_id: user.id,
-      effective_from: "2020-01-01",
-      calories_kcal: 2000,
-      protein_g: 150,
-      carbs_g: 200,
-      fat_g: 60,
-    });
-    const { data } = await db
-      .from("foods")
-      .insert({
-        user_id: user.id,
-        source: "custom",
-        data_quality: "user_entered",
-        name: "E2E Oats",
-        basis: "per_100g",
-        energy_kcal: 375,
-        protein_g: 10,
-        carbs_g: 67.5,
-        fat_g: 6.25,
-        serving_size: 40,
-        serving_label: "1 cup",
-        raw_or_cooked: "raw",
-      })
-      .select("id")
-      .single();
-    oatsId = data!.id;
     await signIn(page, user.email, user.password);
     await expect(page).toHaveURL(/\/dashboard$/);
-    await page.goto("/nutrition");
   });
   test.afterEach(async () => {
     await deleteUser(user.id);
   });
 
-  const breakfast = (page: import("@playwright/test").Page) =>
-    page.getByTestId("meal-section").filter({ has: page.getByRole("heading", { name: "Breakfast" }) });
+  test("adds a schedule, records, reschedules and flags entries", async ({ page }) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
+    const shift = (days: number) => {
+      const d = new Date(`${today}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + days);
+      return d.toISOString().slice(0, 10);
+    };
 
-  test("logs, edits, duplicates and removes food with totals and what's left", async ({ page }) => {
-    await expect(page.getByTestId("diary-date")).toHaveText("Today");
-    await expect(page.getByTestId("meal-section")).toHaveCount(4);
-    await expect(page.getByTestId("remaining")).toContainText("2,000 kcal left");
-
-    await page.getByRole("button", { name: "Add food to Breakfast" }).click();
+    await page.goto("/diary");
+    await expect(page.getByTestId("diary-note")).toContainText("doesn't suggest doses");
+    await page.getByRole("tab", { name: "Schedules" }).click();
+    await page.getByRole("button", { name: "Add a schedule" }).first().click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("tab", { name: "Yours" }).click();
-    await dialog.getByTestId("food-result").filter({ hasText: "E2E Oats" }).click();
-    await expect(dialog.getByText("Weigh it before cooking")).toBeVisible();
-    await expect(dialog.getByLabel("Unit")).toHaveValue("serving");
-    await expect(dialog.getByTestId("log-preview")).toContainText("150 kcal for 40 g");
-    await dialog.getByRole("button", { name: "Add to Breakfast" }).click();
-    await expect(page.getByText("E2E Oats added to Breakfast.")).toBeVisible();
-
-    const entries = breakfast(page).getByTestId("diary-entry");
-    await expect(entries).toHaveCount(1);
-    await expect(entries).toContainText("1 serving (40 g)");
-    await expect(page.getByTestId("remaining")).toContainText("1,850 kcal left");
-
-    // Edit the amount.
-    await entries.getByRole("button", { name: /^E2E Oats/ }).click();
-    await page.getByRole("dialog").getByLabel("Amount").fill("2");
-    await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-    await expect(entries).toContainText("300 kcal");
-    await expect(page.getByTestId("remaining")).toContainText("1,700 kcal left");
-
-    // Duplicate, then remove.
-    await page.getByRole("button", { name: "Options for E2E Oats" }).click();
-    await page.getByRole("menuitem", { name: "Duplicate" }).click();
-    await expect(entries).toHaveCount(2);
-    await expect(page.getByTestId("remaining")).toContainText("1,400 kcal left");
-    await page.getByRole("button", { name: "Options for E2E Oats" }).first().click();
-    await page.getByRole("menuitem", { name: "Remove" }).click();
-    await expect(entries).toHaveCount(1);
+    await dialog.getByLabel("Medication name").fill("Medication A");
+    await dialog.getByLabel("Dose (mg)").fill("100");
+    await dialog.getByLabel("Volume (mL)").fill("0.5");
+    await dialog.getByLabel("Label (mg/mL)").fill("200");
+    await dialog.getByLabel("Every").fill("3");
+    await dialog.getByLabel("Time").fill("08:00");
+    await dialog.getByLabel("Starts").fill(shift(-5));
     await expectNoHorizontalOverflow(page);
-  });
+    await dialog.getByRole("button", { name: "Save schedule" }).click();
+    await expect(page.getByText("Schedule saved.")).toBeVisible();
+    await expect(page.getByTestId("schedules")).toContainText("Every 3 days at 08:00");
+    await expect(page.getByTestId("schedules")).toContainText("100 mg · 0.5 mL · 200 mg/mL");
 
-  test("saves and reuses meals, copies days and keeps history when a food changes", async ({ page }) => {
-    await page.getByRole("button", { name: "Add food to Breakfast" }).click();
-    let dialog = page.getByRole("dialog");
-    await dialog.getByRole("tab", { name: "Yours" }).click();
-    await dialog.getByTestId("food-result").filter({ hasText: "E2E Oats" }).click();
-    await dialog.getByLabel("Unit").selectOption("g");
-    await dialog.getByLabel("Amount").fill("80");
-    await dialog.getByRole("button", { name: "Add to Breakfast" }).click();
-    await expect(breakfast(page).getByTestId("diary-entry")).toContainText("300 kcal");
+    // Past dates with no record, and upcoming ones
+    await page.getByRole("tab", { name: "Due" }).click();
+    const overdue = page.getByTestId("overdue-list").getByTestId("due-entry");
+    await expect(overdue).toHaveCount(2);
+    await expect(page.getByTestId("upcoming-list").getByTestId("due-entry").first()).toBeVisible();
+    await expectNoHorizontalOverflow(page);
 
-    // Save Breakfast as a meal.
-    await page.getByRole("button", { name: "More options for Breakfast" }).click();
-    await page.getByRole("menuitem", { name: "Save as a meal" }).click();
-    await page.getByRole("dialog").getByLabel("Meal name").fill("Usual breakfast");
-    await page.getByRole("dialog").getByRole("button", { name: "Save meal" }).click();
-    await expect(page.getByText(/Saved “Usual breakfast”/)).toBeVisible();
+    // Record the first as completed with a site
+    await overdue
+      .first()
+      .getByRole("button", { name: /^Record / })
+      .click();
+    await expect(dialog.getByLabel("Dose (mg)")).toHaveValue("100");
+    await dialog.getByLabel("Injection site").selectOption("Left glute");
+    await dialog.getByRole("button", { name: "Save record" }).click();
+    await expect(page.getByText("Saved as completed.")).toBeVisible();
+    await expect(overdue).toHaveCount(1);
 
-    // The food changes later: today's entry must keep the logged values.
-    await admin().from("foods").update({ energy_kcal: 400 }).eq("id", oatsId);
+    // Mark the second as missed
+    await overdue.first().getByRole("button", { name: "Missed" }).click();
+    await dialog.getByRole("button", { name: "Save record" }).click();
+    await expect(page.getByText("Saved as missed.")).toBeVisible();
+    await expect(page.getByTestId("overdue-list")).toHaveCount(0);
 
-    // Tomorrow: copy breakfast from today, and add the saved meal to lunch.
-    await page.getByRole("button", { name: "Next day" }).click();
-    await expect(page.getByTestId("diary-date")).not.toHaveText("Today");
-    await page.getByRole("button", { name: "More options for Breakfast" }).click();
-    await page.getByRole("menuitem", { name: "Copy from another day" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Copy meal" }).click();
-    await expect(page.getByText("Copied 1 food into Breakfast.")).toBeVisible();
-    await expect(breakfast(page).getByTestId("diary-entry")).toContainText("300 kcal");
+    // Reschedule the next upcoming one to tomorrow evening
+    const upcoming = page.getByTestId("upcoming-list").getByTestId("due-entry");
+    const firstUpcoming = await upcoming.first().textContent();
+    await upcoming.first().getByRole("button", { name: "Reschedule" }).click();
+    await dialog.getByLabel("New date date").fill(shift(1));
+    await dialog.getByLabel("New date time").fill("18:30");
+    await dialog.getByRole("button", { name: "Save record" }).click();
+    await expect(page.getByText("Rescheduled. The new date is in Upcoming.")).toBeVisible();
+    await expect(upcoming.first()).toContainText("18:30");
+    expect(await upcoming.first().textContent()).not.toBe(firstUpcoming);
 
-    await page.getByRole("button", { name: "Add food to Lunch" }).click();
-    dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("list", { name: "Recent foods" })).toContainText("E2E Oats");
-    await dialog.getByRole("tab", { name: "Meals" }).click();
-    await dialog.getByRole("button", { name: "Add meal" }).click();
-    await expect(page.getByText("Usual breakfast added to Lunch.")).toBeVisible();
-    const lunch = page.getByTestId("meal-section").filter({ has: page.getByRole("heading", { name: "Lunch" }) });
-    // A saved meal is logged with the food's current values.
-    await expect(lunch.getByTestId("diary-entry")).toContainText("320 kcal");
+    // A record whose numbers don't agree is flagged, not changed
+    await page.getByRole("button", { name: "Add a record" }).click();
+    await dialog.getByLabel("Schedule", { exact: true }).selectOption({ label: "Medication A (Every 3 days at 08:00)" });
+    await dialog.getByLabel("Dose (mg)").fill("150");
+    await dialog.getByLabel("Volume (mL)").fill("0.5");
+    await dialog.getByLabel("Label (mg/mL)").fill("200");
+    await expect(dialog.getByTestId("review-preview")).toContainText(
+      "0.5 mL at 200 mg/mL is 100 mg, but 150 mg is recorded.",
+    );
+    await dialog.getByRole("button", { name: "Save record" }).click();
+    await expect(page.getByText("Saved as completed.")).toBeVisible();
 
-    // Back to today: still 300 kcal.
-    await page.getByRole("button", { name: "Today" }).click();
-    await expect(breakfast(page).getByTestId("diary-entry")).toContainText("300 kcal");
-  });
+    await page.getByRole("tab", { name: "Records" }).click();
+    const records = page.getByTestId("record");
+    await expect(records).toHaveCount(4);
+    await expect(page.getByTestId("records-list")).toContainText("100 mg · 0.5 mL · 200 mg/mL · Left glute");
+    await expect(page.getByTestId("review-flag")).toHaveCount(1);
+    await expect(page.getByTestId("review-flag")).toContainText("150 mg is recorded");
+    await expectNoHorizontalOverflow(page);
 
-  test("adds, renames and removes custom meals", async ({ page }) => {
-    await page.getByRole("button", { name: "Edit meals" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("New meal name").fill("Pre-workout");
-    await dialog.getByRole("button", { name: "Add", exact: true }).click();
-    await expect(page.getByText("Meal added.")).toBeVisible();
-    await expect(dialog.getByLabel("Name for Pre-workout")).toBeVisible();
-    await dialog.getByRole("button", { name: "Move Pre-workout up" }).click();
-    await page.keyboard.press("Escape");
-    const names = page.getByTestId("meal-section").getByRole("heading");
-    await expect(names).toHaveText(["Breakfast", "Lunch", "Dinner", "Pre-workout", "Snacks"]);
+    const { data: rows } = await admin()
+      .from("medication_entries")
+      .select("status, dose_mg, needs_review, rescheduled_to")
+      .eq("user_id", user.id);
+    expect(rows!.filter((r) => r.status === "completed")).toHaveLength(2);
+    expect(rows!.filter((r) => r.status === "missed")).toHaveLength(1);
+    expect(rows!.filter((r) => r.status === "rescheduled")).toHaveLength(1);
+    expect(rows!.filter((r) => r.status === "scheduled")).toHaveLength(1);
+    expect(rows!.find((r) => Number(r.dose_mg) === 150)!.needs_review).toBe(true);
 
-    await page.getByRole("button", { name: "Edit meals" }).click();
-    await dialog.getByRole("button", { name: "Remove Pre-workout" }).click();
-    await expect(page.getByText("Meal removed.")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("meal-section")).toHaveCount(4);
+    // Dashboard shows the next entries, and hiding the diary removes the card
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("medication-card")).toContainText("Medication A");
+    await page.goto("/settings");
+    await page.getByLabel("Hide the injection diary").click();
+    await page.goto("/dashboard");
+    await expect(page.getByTestId("medication-card")).toHaveCount(0);
   });
 });

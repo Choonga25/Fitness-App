@@ -10,7 +10,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Food database search (Open Food Facts + USDA), custom foods, label entry and favourites (§7)
 - [x] Food diary, including recently and frequently logged foods, saved meals, copying meals and custom meal categories (§7)
 - [x] Barcode scanning by camera or typed number, with label entry for unknown products (§7)
-- [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards fill in with Phases 3, 5 and 6
+- [x] Dashboard rings, goal card, quick actions, privacy mode, editable layout (§6). Workout, planned meals and medication cards filled in (Phase 3 step 3, Phase 6 step 1)
 - [x] Nutrition history: week and month views, daily averages, daily and weekly tables (§7)
 - [x] Exercise library with search, filters, custom exercises, editable built-ins and original SVG muscle diagrams (§13)
 - [x] Programmes, split presets (suggested exercises optional, with swap), templates and weekly planner (§12)
@@ -27,7 +27,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
 - [x] USDA FoodData Central API key (§7): supplied 19/12/2026, set as `USDA_API_KEY`
 - [ ] Owner adds `FOOD_API_CONTACT` and `USDA_API_KEY` to Vercel (docs/SETUP.md step 4)
-- [ ] Optional extra PIN/biometric lock on the medication diary? (§21, Phase 6)
+- [x] Optional extra PIN/biometric lock on the medication diary? Owner chose no lock for now (§21, Phase 6)
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
 
 ## Outstanding requirements
@@ -40,6 +40,10 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 - [x] Speed check: a 7-day plan in about 3 s on a phone (§9, Phase 5 step 4)
 - [x] Cost per serving on recipes, grocery price table and supermarket preferences (§10, §11, Phase 5 step 2)
 - [x] Daily, weekly and monthly food cost from meal plans (§11, Phase 5 step 4)
+- [x] Injection diary schedules, records, statuses, one-off records and review flags (§21, Phase 6 step 1)
+- [ ] Diary weekly and monthly calendars, weekly mg and mL totals, injection site history (§21, Phase 6 step 2)
+- [ ] Diary reminders: in-app, phone notifications, calendar export, device limits documented (§21, Phase 6 step 3)
+- [ ] Unified calendar with day, week and month views, filters, colours, editing and export (§22, Phase 6 step 4)
 - [x] Shopping lists from meal plans: combined and grouped items, ticking off, custom items, already owned, quantities, supermarket, saving, print, CSV and text export, supermarket search links (§11, Phase 5 step 5)
 - [ ] Owner replaces starter price estimates with checked prices over time (§11)
       Tracked per phase in DEVELOPMENT.md.
