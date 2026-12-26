@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createUser, deleteUser, signIn, totp } from "./support";
+import { admin, createUser, deleteUser, signIn, totp } from "./support";
 
 test.describe("authentication", () => {
   let user: Awaited<ReturnType<typeof createUser>>;
@@ -46,7 +46,43 @@ test.describe("authentication", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test("turns on two-factor sign-in and then requires the code", async ({ page }) => {
+  test("resets a password from a link opened in a different browser", async ({ browser, baseURL }) => {
+    const resetUser = await createUser("reset");
+    const other = await browser.newContext();
+    try {
+      const { data, error } = await admin().auth.admin.generateLink({
+        type: "recovery",
+        email: resetUser.email,
+        options: { redirectTo: `${baseURL}/auth/confirm?next=/reset-password` },
+      });
+      expect(error).toBeNull();
+      const page = await other.newPage();
+      await page.goto(data.properties!.action_link);
+      await expect(page).toHaveURL(/\/reset-password$/);
+      const password = "New-password-12345";
+      await page.getByLabel("New password", { exact: true }).fill(password);
+      await page.getByLabel("Confirm new password").fill(password);
+      await page.getByRole("button", { name: "Save new password" }).click();
+      await expect(page.getByRole("status")).toContainText("Password updated");
+      await signIn(page, resetUser.email, password);
+      await expect(page).toHaveURL(/\/dashboard$/);
+
+      // A used link is refused.
+      await other.clearCookies();
+      await page.goto(data.properties!.action_link);
+      await expect(page.getByRole("status")).toContainText("expired or was already used");
+    } finally {
+      await other.close();
+      await deleteUser(resetUser.id);
+    }
+  });
+
+  test("keeps the new password page closed without a link", async ({ page }) => {
+    await page.goto("/reset-password");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("turns on two-factor sign-in and then requires the code", async ({ page, baseURL }) => {
     const mfaUser = await createUser("mfa");
     try {
       await signIn(page, mfaUser.email, mfaUser.password);
@@ -73,6 +109,23 @@ test.describe("authentication", () => {
       await page.getByLabel("Authentication code").fill(totp(secret));
       await page.getByRole("button", { name: "Continue" }).click();
       await expect(page).toHaveURL(/\/dashboard$/);
+
+      // A reset link still needs the code, then opens the new password page.
+      await page.context().clearCookies();
+      const { data } = await admin().auth.admin.generateLink({
+        type: "recovery",
+        email: mfaUser.email,
+        options: { redirectTo: `${baseURL}/auth/confirm?next=/reset-password` },
+      });
+      await page.goto(data.properties!.action_link);
+      await expect(page).toHaveURL(/\/login\/mfa/);
+      await page.getByLabel("Authentication code").fill(totp(secret));
+      await page.getByRole("button", { name: "Continue" }).click();
+      await expect(page).toHaveURL(/\/reset-password$/);
+      await page.getByLabel("New password", { exact: true }).fill("New-password-12345");
+      await page.getByLabel("Confirm new password").fill("New-password-12345");
+      await page.getByRole("button", { name: "Save new password" }).click();
+      await expect(page.getByRole("status")).toContainText("Password updated");
     } finally {
       await deleteUser(mfaUser.id);
     }

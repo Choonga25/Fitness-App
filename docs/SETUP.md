@@ -89,6 +89,8 @@ Open **Authentication → Users → Add user → Create new user**. Enter your e
 
 Every push to `main` on GitHub now redeploys automatically.
 
+> **Import the existing repository; don't clone it.** If Vercel offers to create a new Git repository, it makes a one-off copy that never gets updates. Check **Settings → Git** in the Vercel project: it should show **Choonga25/Fitness-App**.
+
 ## 5. Add it to your iPhone
 
 1. Open your Vercel address in **Safari** and sign in.
@@ -128,6 +130,10 @@ Keep the private key and the secret out of GitHub and chat. If either leaks, mak
 - **Focus and Do Not Disturb** modes can hide notifications. The calendar file's alert is a good backup.
 - **Free Supabase projects pause** after a week without use. Opening the app now and then keeps it awake; a paused project sends no reminders.
 - **Wording**: the default is "GetJacked: you have a reminder", with no medication name or amount. You can change it in **Settings → Reminders**.
+
+## If you can't sign in
+
+If the app says it can't reach its sign-in service, open the project in the [Supabase dashboard](https://supabase.com/dashboard). Free projects pause after 7 days without use: choose **Resume project** and wait a few minutes. If it isn't paused, check the Supabase values in Vercel (step 4).
 
 ## Password reset emails
 

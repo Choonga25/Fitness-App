@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { authServiceUnavailable, parseRecoveryHash, SERVICE_UNAVAILABLE, signInErrorMessage } from "@/lib/auth/errors";
 import { passwordSchema, safeNextPath, signInSchema, totpCodeSchema } from "@/lib/auth/password";
 
 describe("password rules", () => {
@@ -38,4 +39,34 @@ describe("post-sign-in redirect", () => {
       expect(safeNextPath(next)).toBe("/dashboard");
     },
   );
+});
+
+describe("sign-in errors", () => {
+  it.each([undefined, 0, 401, 403, 500, 503, 540])("says the service is unavailable for status %s", (status) => {
+    expect(signInErrorMessage({ status })).toBe(SERVICE_UNAVAILABLE);
+  });
+  it("blames the email and password only when Supabase rejected them", () => {
+    expect(signInErrorMessage({ status: 400, code: "invalid_credentials" })).toContain("don't match");
+    expect(signInErrorMessage({ status: 429 })).toContain("Too many attempts");
+  });
+  it("doesn't call failures that only happen for real accounts an outage", () => {
+    expect(authServiceUnavailable({ status: 429 })).toBe(false);
+    expect(authServiceUnavailable({ status: 500 })).toBe(false);
+  });
+});
+
+describe("password reset link", () => {
+  it("reads the session from a recovery link", () => {
+    expect(parseRecoveryHash("#access_token=a&refresh_token=r&type=recovery")).toEqual({
+      accessToken: "a",
+      refreshToken: "r",
+    });
+  });
+  it("rejects expired links and other link types", () => {
+    expect(parseRecoveryHash("#error=access_denied&error_code=otp_expired")).toBe("invalid");
+    expect(parseRecoveryHash("#access_token=a&refresh_token=r&type=magiclink")).toBe("invalid");
+  });
+  it("ignores an empty hash", () => {
+    expect(parseRecoveryHash("")).toBeNull();
+  });
 });

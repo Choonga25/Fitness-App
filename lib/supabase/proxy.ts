@@ -4,9 +4,10 @@ import { secondFactorRequired } from "@/lib/auth/mfa";
 
 /**
  * Routes that can be opened without signing in. The reminder sender is
- * called by Supabase Cron and checks its own secret instead.
+ * called by Supabase Cron and checks its own secret instead. The new password
+ * page signs in from the emailed link, or goes to sign-in without one.
  */
-const PUBLIC_PATHS = ["/login", "/auth/", "/api/reminders/send"];
+const PUBLIC_PATHS = ["/login", "/auth/", "/reset-password", "/api/reminders/send"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
@@ -65,7 +66,7 @@ export async function updateSession(request: NextRequest) {
   const needsSecondFactor = await secondFactorRequired(supabase, claims);
 
   if (needsSecondFactor && pathname !== "/login/mfa" && !pathname.startsWith("/auth/")) {
-    return redirectTo("/login/mfa");
+    return redirectTo("/login/mfa", pathname === "/reset-password");
   }
   if (!needsSecondFactor && pathname.startsWith("/login")) {
     return redirectTo("/dashboard");
