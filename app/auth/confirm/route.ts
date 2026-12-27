@@ -12,6 +12,12 @@ export async function GET(request: NextRequest) {
   const next =
     searchParams.get("next") === "/reset-password" ? "/reset-password" : safeNextPath(searchParams.get("next"));
 
+  // Reset links carry their session after the "#", which never reaches the
+  // server. The browser keeps it across this redirect and the page reads it.
+  if (!code && !tokenHash && next === "/reset-password") {
+    return NextResponse.redirect(new URL(next, request.url), { status: 303 });
+  }
+
   const supabase = await getSupabaseServerClient();
   const { error } = code
     ? await supabase.auth.exchangeCodeForSession(code)

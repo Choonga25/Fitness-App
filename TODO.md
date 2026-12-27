@@ -26,6 +26,7 @@ Every item references the `PROJECT_SPEC.md` section it comes from.
 
 - [x] Contact email for the Open Food Facts User-Agent (§7): supplied 19/12/2026, set as `FOOD_API_CONTACT`
 - [x] USDA FoodData Central API key (§7): supplied 19/12/2026, set as `USDA_API_KEY`
+- [ ] Owner connects the Vercel project to this repository, so merged work reaches the live app, and runs `supabase db push` for the newer migrations (docs/SETUP.md steps 2 and 4)
 - [ ] Owner adds `FOOD_API_CONTACT` and `USDA_API_KEY` to Vercel (docs/SETUP.md step 4)
 - [x] Optional extra PIN/biometric lock on the medication diary? Owner chose no lock for now (§21, Phase 6)
 - [ ] Automatic nightly database backup to a private GitHub repo via GitHub Actions (free), on top of manual JSON export? Supabase Free has no backups. (§29, Phase 8)
@@ -88,6 +89,8 @@ _Ambiguities or conflicts in the spec that need the owner's answer. Never resolv
 ## Bugs
 
 - [x] Sign-in page's loading placeholder was a second copy of the form, so typing before the page finished streaming was lost (found by CI E2E, fixed 15/12/2026 in PR #1)
+- [x] Sign-in said the password was wrong when Supabase was paused or unreachable, and the reset form said an email was on its way (fixed 27/12/2026, §27)
+- [x] Password-reset links always failed when opened outside the browser that asked for them, such as from the iPhone Home Screen app (fixed 27/12/2026, §27)
 - [x] Sign-in buttons could submit before the page loaded its scripts, losing the error message on slow connections (fixed 15/12/2026 in PR #1)
 
 ## Done

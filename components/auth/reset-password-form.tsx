@@ -1,13 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseRecoveryHash } from "@/lib/auth/errors";
 import { passwordSchema } from "@/lib/auth/password";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { FormSkeleton } from "./form-skeleton";
 
 export function ResetPasswordForm() {
   const router = useRouter();
@@ -15,6 +17,31 @@ export function ResetPasswordForm() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const started = useRef(false);
+
+  // Sign in with the session in the emailed link, then reload so the proxy can
+  // ask for a two-factor code if one is needed.
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const link = parseRecoveryHash(window.location.hash);
+    // Take the tokens out of the address bar and history straight away.
+    if (link) window.history.replaceState(null, "", window.location.pathname);
+
+    async function open() {
+      if (link === "invalid") return window.location.replace("/login?link-expired");
+      const auth = getSupabaseBrowserClient().auth;
+      if (link) {
+        const { error } = await auth.setSession({ access_token: link.accessToken, refresh_token: link.refreshToken });
+        return window.location.replace(error ? "/login?link-expired" : "/reset-password");
+      }
+      const { data } = await auth.getSession();
+      if (!data.session) return window.location.replace("/login");
+      setReady(true);
+    }
+    void open();
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,6 +58,8 @@ export function ResetPasswordForm() {
     await supabase.auth.signOut();
     router.replace("/login?password-changed");
   }
+
+  if (!ready) return <FormSkeleton fields={2} />;
 
   return (
     <Card className="shadow-soft">
