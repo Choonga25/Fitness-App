@@ -42,7 +42,7 @@ describe("post-sign-in redirect", () => {
 });
 
 describe("sign-in errors", () => {
-  it.each([undefined, 0, 401, 403, 500, 503, 540])("says the service is unavailable for status %s", (status) => {
+  it.each([undefined, 0, 401, 403, 404, 500, 503, 540])("says the service is unavailable for status %s", (status) => {
     expect(signInErrorMessage({ status })).toBe(SERVICE_UNAVAILABLE);
   });
   it("blames the email and password only when Supabase rejected them", () => {

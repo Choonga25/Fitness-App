@@ -63,7 +63,7 @@ Open **Authentication → Users → Add user → Create new user**. Enter your e
    Copy-Item .env.example .env.local
    ```
 2. In the **getjacked-dev** project, open **Project Settings → API Keys** and fill in `.env.local`:
-   - `NEXT_PUBLIC_SUPABASE_URL`: the Project URL, from **Project Settings → Data API**
+   - `NEXT_PUBLIC_SUPABASE_URL`: the Project URL, from **Project Settings → Data API**. It ends in `.supabase.co`. If yours has `/rest/v1/` after that, leave that part out, or sign-in fails
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the **publishable** key
    - `SUPABASE_SECRET_KEY`: the **secret** key (keep this private; never share or commit it)
    - `FOOD_API_CONTACT`: your email address. Open Food Facts requires apps to send a contact email with each request.

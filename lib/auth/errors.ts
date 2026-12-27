@@ -5,13 +5,14 @@ type AuthFailure = { status?: number; code?: string };
 
 /**
  * True when Supabase Auth itself couldn't be reached or refused the app's own
- * key: no response, a paused project (540), a gateway error, or an invalid API
- * key. These say nothing about whether an account exists, so they are safe to
- * show. A plain 500 is left out because Auth also returns it when a reset email
- * can't be sent, which only happens for addresses that have an account.
+ * key: no response, a paused project (540), a gateway error, an invalid API key,
+ * or a wrong Supabase URL (404). These say nothing about whether an account
+ * exists, so they are safe to show. A plain 500 is left out because Auth also
+ * returns it when a reset email can't be sent, which only happens for addresses
+ * that have an account.
  */
 export function authServiceUnavailable({ status }: AuthFailure): boolean {
-  return !status || status === 401 || status === 403 || status > 500;
+  return !status || [401, 403, 404].includes(status) || status > 500;
 }
 
 /** Wording for a failed password sign-in. Never reveals whether an email has an account. */
